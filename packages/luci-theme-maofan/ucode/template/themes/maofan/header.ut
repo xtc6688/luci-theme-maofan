@@ -51,7 +51,7 @@
 				window.MAOFAN_SIDEBAR_HIDDEN = {{ sidebar_hidden_json }};
 			})();
 		</script>
-		<link rel="stylesheet" href="{{ media }}/cascade.css?v=1.3.4-1">
+		<link rel="stylesheet" href="{{ media }}/cascade.css?v=1.3.5-1">
 		
 		<link rel="icon" href="{{ media }}/cat-logo.svg" type="image/svg+xml">
 		{% if (node?.css): %}

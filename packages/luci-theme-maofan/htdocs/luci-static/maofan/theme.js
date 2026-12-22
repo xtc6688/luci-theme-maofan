@@ -2,7 +2,7 @@
 	'use strict';
 
 	// Clear stale LuCI sessionStorage menu cache when theme version changes
-	var THEME_VER = '1.3.4';
+	var THEME_VER = '1.3.5';
 	try {
 		if (localStorage.getItem('maofan-menu-ver') !== THEME_VER) {
 			sessionStorage.removeItem('luci-session-store');
@@ -18,6 +18,45 @@
 	var mobile = document.getElementById('mf-menu-toggle');
 	var sysDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 	var hiddenMenuPaths = {};
+	var serverHiddenPaths = [];
+	var storedHiddenPaths = [];
+
+	function readJsonList(raw) {
+		var list = [];
+		try {
+			var parsed = JSON.parse(raw);
+			if (Array.isArray(parsed))
+				list = parsed;
+		} catch (e) {}
+		return list;
+	}
+
+	function readStoredHidden() {
+		try {
+			return readJsonList(localStorage.getItem('maofan-sidebar-hidden') || '[]');
+		} catch (e) {
+			return [];
+		}
+	}
+
+	function writeStoredHidden(list) {
+		try {
+			localStorage.setItem('maofan-sidebar-hidden', JSON.stringify(list || []));
+		} catch (e) {}
+	}
+
+	function collectHiddenPaths() {
+		var merged = {};
+		var out = [];
+		serverHiddenPaths.concat(storedHiddenPaths).forEach(function(path) {
+			path = normalizeMenuPath(path);
+			if (path && !merged[path]) {
+				merged[path] = true;
+				out.push(path);
+			}
+		});
+		return out;
+	}
 
 	function normalizeMenuPath(value) {
 		var path = String(value || '').trim().replace(/\\/g, '/');
@@ -47,6 +86,11 @@
 	}
 
 	function applySidebarHidden() {
+		hiddenMenuPaths = {};
+		collectHiddenPaths().forEach(function(path) {
+			hiddenMenuPaths[path] = true;
+		});
+
 		var menu = document.getElementById('topmenu');
 		if (!menu)
 			return;
@@ -61,6 +105,10 @@
 				var hrefPath = menuPathFromHref(href);
 				if (hrefPath && hrefPath !== dataPath)
 					paths.push(hrefPath);
+				// Fallback: raw href token match (handles rewritten / proxied URLs)
+				var raw = href.replace(/^https?:\/\/[^/]+/i, '').replace(/^\/+/, '');
+				if (raw)
+					paths.push(raw);
 			}
 			var hidden = paths.some(pathIsHidden);
 			if (hidden) {
@@ -81,30 +129,27 @@
 	}
 
 	function setHiddenMenuPaths(list) {
-		hiddenMenuPaths = {};
-		(Array.isArray(list) ? list : []).forEach(function(path) {
+		list = Array.isArray(list) ? list : [];
+		storedHiddenPaths = [];
+		list.forEach(function(path) {
 			path = normalizeMenuPath(path);
 			if (path)
-				hiddenMenuPaths[path] = true;
+				storedHiddenPaths.push(path);
+		});
+		writeStoredHidden(storedHiddenPaths);
+		hiddenMenuPaths = {};
+		collectHiddenPaths().forEach(function(path) {
+			hiddenMenuPaths[path] = true;
 		});
 		applySidebarHidden();
 	}
 
 	function loadHiddenMenuPaths() {
-		var list = null;
 		if (Array.isArray(window.MAOFAN_SIDEBAR_HIDDEN)) {
-			list = window.MAOFAN_SIDEBAR_HIDDEN;
-			if (!list.length)
-				list = null;
+			serverHiddenPaths = window.MAOFAN_SIDEBAR_HIDDEN.slice();
 		}
-		if (!list) {
-			try {
-				var raw = localStorage.getItem('maofan-sidebar-hidden');
-				if (raw)
-					list = JSON.parse(raw);
-			} catch (e) {}
-		}
-		setHiddenMenuPaths(list || []);
+		storedHiddenPaths = readStoredHidden();
+		applySidebarHidden();
 	}
 
 	loadHiddenMenuPaths();
@@ -119,10 +164,10 @@
 	};
 
 	// Re-apply after late menu renders (iStoreOS can replace the menu node after login).
-	var hiddenRetry = setInterval(applySidebarHidden, 400);
+	var hiddenRetry = setInterval(applySidebarHidden, 300);
 	setTimeout(function() {
 		clearInterval(hiddenRetry);
-	}, 6000);
+	}, 15000);
 	window.addEventListener('pageshow', applySidebarHidden);
 	window.addEventListener('focus', applySidebarHidden);
 
