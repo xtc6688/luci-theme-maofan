@@ -97,3 +97,28 @@ python3 scripts/build-istoreos-ipk.py
 - `maofan-istoreos_1.3.5-r1_all.ipk`
 - `maofan-istoreos-auto_1.3.5-r1.run`
 - `SHA256SUMS-istoreos.txt`
+
+## 7. ucode 正则修复（1.3.5）
+
+ucode 的正则引擎不支持 `\s`，会把 `\s` 当成字面量 `s`。这会导致：
+
+```text
+admin/quickstart  ->  admin/quick + tart
+admin/network_guide/pages/network  ->  admin/network_guide/page + /network
+```
+
+`snapshot.uc` 返回的 `sidebar_hidden` 因此是乱掉的，侧边栏隐藏匹配不上，设置弹窗也读不到勾选状态。
+
+已把所有 ucode 的 `/[,\s]+/` 改为 POSIX 写法 `/[,[:space:]]+/`，涉及：
+
+- `packages/maofan-data/root/usr/share/maofan/snapshot.uc`
+- `packages/maofan-data/root/usr/share/maofan/settings_save.uc`
+- `packages/maofan-data/root/usr/share/maofan/config_backup.uc`
+- `packages/luci-theme-maofan/ucode/template/themes/maofan/header.ut`
+
+同时在 iStoreOS 25.12.6 实机验证：
+
+- `ubus call maofan snapshot` 正确返回 `["admin/quickstart","admin/network_guide/pages/network"]`
+- 首页、网络向导菜单被隐藏，状态菜单不受影响
+- 设置弹窗重新打开后两个勾选保持
+- `.run` 安装脚本正常退出（补了 `exit 0`）
