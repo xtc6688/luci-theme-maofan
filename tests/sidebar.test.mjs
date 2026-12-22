@@ -23,7 +23,9 @@ const settingsSave = read('packages/maofan-data/root/usr/share/maofan/settings_s
 assert.match(settingsSave, /sidebar_hidden/, 'settings backend must persist sidebar visibility');
 
 const dashboard = read('packages/luci-app-maofan/htdocs/luci-static/resources/maofan/dashboard.js');
-assert.match(dashboard, /populateSidebarList/, 'settings modal must expose the sidebar selector');
-assert.match(dashboard, /collectHiddenPaths/, 'settings modal must submit the sidebar selection');
+assert.match(dashboard, /populateSidebarOptions/, 'settings modal must populate the two sidebar toggles');
+assert.match(dashboard, /collectSidebarHidden/, 'settings modal must submit the two sidebar toggles');
+assert.match(dashboard, /关闭首页功能/, 'settings modal must expose the quickstart toggle');
+assert.match(dashboard, /关闭网络向导/, 'settings modal must expose the network guide toggle');
 
 console.log('Passed dashboard redirect and sidebar visibility checks');

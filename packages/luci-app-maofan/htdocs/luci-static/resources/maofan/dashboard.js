@@ -1388,17 +1388,22 @@ function mount(root, api) {
 			wpSelect.appendChild(o);
 		});
 
-		var sidebarListEl = el('div', 'mf-set-sidebar-list');
-		var sidebarHint = el('p', 'mf-set-hint', '取消勾选后，对应菜单会从侧边栏隐藏；保存后立即生效，可随时在此恢复。');
-		var showAllSidebarBtn = el('button', 'mf-set-link-btn', '全部显示');
-		showAllSidebarBtn.type = 'button';
+		var hideQuickstart = document.createElement('input');
+		hideQuickstart.type = 'checkbox';
+		hideQuickstart.className = 'mf-set-checkbox';
+		var hideNetworkGuide = document.createElement('input');
+		hideNetworkGuide.type = 'checkbox';
+		hideNetworkGuide.className = 'mf-set-checkbox';
 		var sidebarField = add(el('div', 'mf-set-field'), [
-			add(el('div', 'mf-set-sidebar-head'), [
-				el('label', 'mf-set-label', '侧边栏菜单'),
-				showAllSidebarBtn
+			el('label', 'mf-set-label', '侧边栏功能'),
+			add(el('label', 'mf-set-check-row mf-set-sidebar-row'), [
+				hideQuickstart,
+				el('span', '', '关闭首页功能（/admin/quickstart）')
 			]),
-			sidebarListEl,
-			sidebarHint
+			add(el('label', 'mf-set-check-row mf-set-sidebar-row'), [
+				hideNetworkGuide,
+				el('span', '', '关闭网络向导（/admin/network_guide/pages/network）')
+			])
 		]);
 
 		var updCheck = document.createElement('input');
@@ -1724,28 +1729,7 @@ function mount(root, api) {
 			msgEl.style.display = '';
 		}
 
-		function collectSidebarItems() {
-			var nav = document.getElementById('topmenu');
-			if (!nav)
-				return [];
-			var items = [];
-			Array.from(nav.children).forEach(function(li) {
-				if (!li || li.tagName !== 'LI')
-					return;
-				var path = li.getAttribute('data-mf-menu-path') || '';
-				var link = null;
-				Array.from(li.children).forEach(function(child) {
-					if (!link && child.tagName === 'A')
-						link = child;
-				});
-				var label = link ? link.textContent.replace(/&darr;|↓/g, '').trim() : '';
-				if (path && label)
-					items.push({ path: path, label: label });
-			});
-			return items;
-		}
-
-		function hiddenSetFromSettings(st) {
+		function hiddenPathsFromSettings(st) {
 			var set = {};
 			var list = st && Array.isArray(st.sidebar_hidden) ? st.sidebar_hidden : [];
 			list.forEach(function(path) {
@@ -1755,49 +1739,34 @@ function mount(root, api) {
 			return set;
 		}
 
-		function populateSidebarList(st) {
-			var hidden = hiddenSetFromSettings(st);
-			var items = collectSidebarItems();
-			sidebarListEl.replaceChildren();
-			if (!items.length) {
-				sidebarListEl.appendChild(el('p', 'mf-set-hint', '侧边栏菜单尚未加载，请刷新页面后重试。'));
-				return;
-			}
-			items.forEach(function(item) {
-				var cb = document.createElement('input');
-				cb.type = 'checkbox';
-				cb.className = 'mf-set-checkbox';
-				cb.checked = !hidden[item.path];
-				cb.setAttribute('data-menu-path', item.path);
-				sidebarListEl.appendChild(add(el('label', 'mf-set-check-row mf-set-sidebar-row'), [
-					cb,
-					el('span', '', item.label)
-				]));
+		function pathMatchesBase(path, base) {
+			return path === base || path.indexOf(base + '/') === 0 || base.indexOf(path + '/') === 0;
+		}
+
+		function populateSidebarOptions(st) {
+			var hidden = hiddenPathsFromSettings(st);
+			var paths = Object.keys(hidden);
+			hideQuickstart.checked = paths.some(function(path) {
+				return pathMatchesBase(path, 'admin/quickstart');
+			});
+			hideNetworkGuide.checked = paths.some(function(path) {
+				return pathMatchesBase(path, 'admin/network_guide/pages/network');
 			});
 		}
 
-		function collectHiddenPaths() {
+		function collectSidebarHidden() {
 			var hidden = [];
-			Array.from(sidebarListEl.querySelectorAll('input[type="checkbox"]')).forEach(function(cb) {
-				if (!cb.checked) {
-					var path = cb.getAttribute('data-menu-path');
-					if (path)
-						hidden.push(path);
-				}
-			});
+			if (hideQuickstart.checked)
+				hidden.push('admin/quickstart');
+			if (hideNetworkGuide.checked)
+				hidden.push('admin/network_guide/pages/network');
 			return hidden;
 		}
-
-		showAllSidebarBtn.onclick = function() {
-			Array.from(sidebarListEl.querySelectorAll('input[type="checkbox"]')).forEach(function(cb) {
-				cb.checked = true;
-			});
-		};
 
 		function populateForm(st) {
 			populateWanOptions(st.wan || 'auto', st.interfaces || []);
 			navSelect.value = st.nav_layout === 'top' ? 'top' : 'side';
-			populateSidebarList(st);
+			populateSidebarOptions(st);
 			tempSelect.value = st.temp_layout === 'stack' ? 'stack' : 'grid';
 			brandInput.value = st.brand_title || '';
 			var wm = st.wallpaper_mode || 'bing';
@@ -1858,7 +1827,7 @@ function mount(root, api) {
 				var res = await api.settingsSave({
 					wan: wanVal,
 					nav_layout: navSelect.value === 'top' ? 'top' : 'side',
-					sidebar_hidden: collectHiddenPaths(),
+					sidebar_hidden: collectSidebarHidden(),
 					temp_layout: tempSelect.value === 'stack' ? 'stack' : 'grid',
 					brand_title: String(brandInput.value || '').trim(),
 					wallpaper_mode: wpSelect.value || 'bing',

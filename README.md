@@ -133,7 +133,7 @@ python3 tests/check_packages.py
 ## 核心特性一览
 
 - **极简主题外壳（`luci-theme-maofan`）**
-  - **默认跟随系统深浅色** + 极简双按钮手动切换（切回与系统同侧自动恢复跟随系统）；支持**桌面 68px 极简图标栏折叠**与**侧边栏菜单项显示/隐藏选择**（设置弹窗内勾选，保存后立即生效），全面统一 LuCI 原生二级页面（胶囊标签页、 圆角卡片、无竖线表格、iOS 风格滑动开关与移动端响应式堆叠）。
+  - **默认跟随系统深浅色** + 极简双按钮手动切换（切回与系统同侧自动恢复跟随系统）；支持**桌面 68px 极简图标栏折叠**与**侧边栏功能开关**（关闭首页 `/admin/quickstart`、关闭网络向导 `/admin/network_guide/pages/network`，设置弹窗内勾选，保存后立即生效），全面统一 LuCI 原生二级页面（胶囊标签页、 圆角卡片、无竖线表格、iOS 风格滑动开关与移动端响应式堆叠）。
   - 全屏随机壁纸 + 居中毛玻璃登录页：本地自定义目录 → 内存缓存官方必应每日 4K 超清风景池（1080P 自动回退）→ 4 套内置零体积流体渐变兜底，断网秒开不白屏。
   - 纯矢量字标与猫咪角标，自动读取系统发行版名称，也支持 UCI 自定义 `brand_title`。
 
@@ -156,7 +156,7 @@ python3 tests/check_packages.py
 config main 'main'
 	option brand_title ''                                       # 留空自动读取固件名，可自定义如 'MaoWrt'
 	option nav_layout 'side'                                    # 导航栏位置：side（左侧边栏） / top（顶部导航栏）
-	option sidebar_hidden ''                                    # 侧边栏隐藏的菜单路径，逗号分隔，如 'admin/status,admin/system'
+	option sidebar_hidden ''                                    # 侧边栏隐藏路径，如 'admin/quickstart,admin/network_guide/pages/network'
 	option temp_layout 'grid'                                   # 温度显示方式：grid（双列并排） / stack（纵向对齐）
 	option stun_host 'stun6.gou.fan'                            # STUN 检测服务器
 	option stun_port '3478'

@@ -11,15 +11,18 @@
 - LuCI 根路径 `/cgi-bin/luci/` 使用 `firstchild` 选择第一个可用菜单；`order=0` 让 Dashboard 在 `quickstart`（通常为 `order=1`）之前胜出。
 - 登录后仍会回到当前请求路径；直接访问 `/cgi-bin/luci/` 或登录页时，首次进入会落到 `/cgi-bin/luci/admin/dashboard`。
 
-## 2. 侧边栏菜单显示/隐藏选择
+## 2. 侧边栏功能开关
 
-- 设置弹窗新增「侧边栏菜单」区域，列出当前侧边栏的顶级菜单项。
-- 取消勾选后保存，对应菜单立即从侧边栏隐藏；「全部显示」可一键恢复。
+- 设置弹窗新增「侧边栏功能」区域，只提供两个开关：
+  - 关闭首页功能：隐藏 `/cgi-bin/luci/admin/quickstart/`
+  - 关闭网络向导：隐藏 `/cgi-bin/luci/admin/network_guide/pages/network`
+- 勾选后保存，对应菜单立即从侧边栏隐藏；取消勾选并保存即可恢复。
 - 隐藏列表持久化到 UCI：`/etc/config/maofan` 的 `main.sidebar_hidden`，使用逗号分隔的菜单路径，例如：
   ```uci
-  option sidebar_hidden 'admin/status,admin/system'
+  option sidebar_hidden 'admin/quickstart,admin/network_guide/pages/network'
   ```
-- 隐藏状态会写入浏览器 `localStorage` 作为即时回退，并在下一次页面加载时由服务端注入的 `window.MAOFAN_SIDEBAR_HIDDEN` 覆盖，保证多浏览器/多设备一致。
+- 隐藏状态会写入浏览器 `localStorage` 作为即时回退；下一次页面加载时优先使用服务端注入的 `window.MAOFAN_SIDEBAR_HIDDEN`，服务端为空时回退到 `localStorage`。
+- 主题会在登录后的前 6 秒重复应用隐藏状态，避免 iStoreOS 重新渲染菜单后开关失效。
 - 备份导出/恢复、`/etc/config/maofan` 默认配置、rpcd 参数声明均已同步支持 `sidebar_hidden`。
 
 ## 3. 涉及文件

@@ -38,13 +38,19 @@
 		}
 	}
 
+	function pathIsHidden(path) {
+		if (!path)
+			return false;
+		return Object.keys(hiddenMenuPaths).some(function(hidden) {
+			return path === hidden || path.indexOf(hidden + '/') === 0 || hidden.indexOf(path + '/') === 0;
+		});
+	}
+
 	function applySidebarHidden() {
 		var menu = document.getElementById('topmenu');
 		if (!menu)
 			return;
-		Array.from(menu.children).forEach(function(li) {
-			if (!li || li.tagName !== 'LI')
-				return;
+		Array.from(menu.querySelectorAll('li')).forEach(function(li) {
 			var link = direct(li, 'A') || li.querySelector('a[href]');
 			var paths = [];
 			var dataPath = normalizeMenuPath(li.getAttribute('data-mf-menu-path'));
@@ -56,12 +62,17 @@
 				if (hrefPath && hrefPath !== dataPath)
 					paths.push(hrefPath);
 			}
-			if (!paths.length)
-				return;
-			var hidden = paths.some(function(path) { return !!hiddenMenuPaths[path]; });
+			var hidden = paths.some(pathIsHidden);
 			if (hidden) {
 				li.classList.add('mf-menu-hidden');
 				li.setAttribute('data-mf-menu-hidden', '1');
+				var top = li;
+				while (top.parentElement && top.parentElement !== menu)
+					top = top.parentElement;
+				if (top !== li) {
+					top.classList.add('mf-menu-hidden');
+					top.setAttribute('data-mf-menu-hidden', 'branch');
+				}
 			} else {
 				li.classList.remove('mf-menu-hidden');
 				li.removeAttribute('data-mf-menu-hidden');
