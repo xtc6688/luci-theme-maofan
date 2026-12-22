@@ -52,7 +52,7 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/huladabang/luci-theme-maof
 curl -fsSL https://mao.fan/openwrt/theme/install.sh | sh -s -- --no-enable
 
 # 安装指定版本
-curl -fsSL https://mao.fan/openwrt/theme/install.sh | sh -s -- --version 1.3.3
+curl -fsSL https://mao.fan/openwrt/theme/install.sh | sh -s -- --version 1.3.4
 
 # 指定自定义 GitHub 镜像前缀（可选，默认优先走 mao.fan 官方 CDN，失败自动回退 GitHub 直连）
 MIRROR="https://your-mirror.example.com/" sh -c "$(curl -fsSL https://mao.fan/openwrt/theme/install.sh)"
@@ -86,10 +86,10 @@ iStoreOS 24.10 及更早版本使用 `opkg`，25.12 及更新版本使用 `apk`�
 
 ```sh
 # iStoreOS 24.10 / OpenWrt 24.10 及更早（opkg）
-opkg install maofan-istoreos_1.3.3-r1_all.ipk
+opkg install maofan-istoreos_1.3.4-r1_all.ipk
 
 # iStoreOS 25.12+（apk）或不确定版本：自动检测包管理器
-sh maofan-istoreos-auto_1.3.3-r1.run
+sh maofan-istoreos-auto_1.3.4-r1.run
 ```
 
 全合一包已包含主题、仪表盘、采集器、rpcd 接口，以及 `amd64 / 386 / arm64 / armv7 / mips / mipsel / riscv64` 七种架构的静态 `maofan-stun` 二进制。安装后会自动切换到 MaoFan 主题并启动采集器。

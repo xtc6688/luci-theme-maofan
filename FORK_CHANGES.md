@@ -2,7 +2,7 @@
 
 上游基线：`huladabang/luci-theme-maofan` `main`，提交 `b462e42bf99ee4f79a8592eab0c0f06af734decb`（v1.3.2）。
 
-本工作副本版本号提升为 `1.3.3`，包含以下改动。
+本工作副本版本号提升为 `1.3.4`，包含以下改动。
 
 ## 1. 首次进入改为 Dashboard
 
@@ -58,16 +58,16 @@ python3 tests/check_packages.py
 
 构建产物位于 `dist/`：
 
-- `maofan-data_1.3.3-r1_all.ipk`
-- `luci-app-maofan_1.3.3-r1_all.ipk`
-- `luci-theme-maofan_1.3.3-r1_all.ipk`
+- `maofan-data_1.3.4-r1_all.ipk`
+- `luci-app-maofan_1.3.4-r1_all.ipk`
+- `luci-theme-maofan_1.3.4-r1_all.ipk`
 
 ## 5. 安装到路由器
 
 ```sh
-opkg install /tmp/maofan-data_1.3.3-r1_all.ipk \
-  /tmp/luci-app-maofan_1.3.3-r1_all.ipk \
-  /tmp/luci-theme-maofan_1.3.3-r1_all.ipk
+opkg install /tmp/maofan-data_1.3.4-r1_all.ipk \
+  /tmp/luci-app-maofan_1.3.4-r1_all.ipk \
+  /tmp/luci-theme-maofan_1.3.4-r1_all.ipk
 uci set luci.main.mediaurlbase='/luci-static/maofan'
 uci commit luci
 rm -f /tmp/luci-indexcache.*
@@ -80,8 +80,8 @@ rm -f /tmp/luci-indexcache.*
 
 新增 `packages/maofan-istoreos/`，把主题、仪表盘、采集器、rpcd 接口和多架构 STUN 二进制合并成一个包：
 
-- `maofan-istoreos_1.3.3-r1_all.ipk`：iStoreOS 24.10 / OpenWrt 24.10 及更早（opkg）
-- `maofan-istoreos-auto_1.3.3-r1.run`：自动检测 `opkg` / `apk`，适合 iStoreOS 24.10 与 25.12+
+- `maofan-istoreos_1.3.4-r1_all.ipk`：iStoreOS 24.10 / OpenWrt 24.10 及更早（opkg）
+- `maofan-istoreos-auto_1.3.4-r1.run`：自动检测 `opkg` / `apk`，适合 iStoreOS 24.10 与 25.12+
 - `.github/workflows/build-istoreos-apk.yml`：用 OpenWrt 25.12.7 SDK 构建原生 `.apk`
 
 STUN 二进制覆盖 `amd64 / 386 / arm64 / armv7 / mips / mipsel / riscv64`，由 `/usr/libexec/maofan-stun` 包装器按 `uname -m` 自动选择。
@@ -94,6 +94,6 @@ python3 scripts/build-istoreos-ipk.py
 
 产物位于 `dist/`：
 
-- `maofan-istoreos_1.3.3-r1_all.ipk`
-- `maofan-istoreos-auto_1.3.3-r1.run`
+- `maofan-istoreos_1.3.4-r1_all.ipk`
+- `maofan-istoreos-auto_1.3.4-r1.run`
 - `SHA256SUMS-istoreos.txt`
