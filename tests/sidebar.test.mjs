@@ -18,6 +18,8 @@ assert.match(menuJs, /data-mf-menu-path/, 'menu renderer must tag top-level entr
 const themeJs = read('packages/luci-theme-maofan/htdocs/luci-static/maofan/theme.js');
 assert.match(themeJs, /maofan-sidebar-hidden-changed/, 'theme must react to visibility changes');
 assert.match(themeJs, /mf-menu-hidden/, 'theme must apply the hidden class');
+assert.match(themeJs, /pathIsHidden/, 'theme must match quickstart and network guide path prefixes');
+assert.match(themeJs, /hiddenRetry/, 'theme must re-apply visibility after late menu renders');
 
 const settingsSave = read('packages/maofan-data/root/usr/share/maofan/settings_save.uc');
 assert.match(settingsSave, /sidebar_hidden/, 'settings backend must persist sidebar visibility');
