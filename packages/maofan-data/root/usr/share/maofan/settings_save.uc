@@ -91,7 +91,7 @@ let hidden_list = [];
 if (hidden_provided) {
 	let hidden_input = req.sidebar_hidden;
 	if (type(hidden_input) == 'string')
-		hidden_input = split(hidden_input, /[,\s]+/);
+		hidden_input = split(hidden_input, /[,[:space:]]+/);
 	if (type(hidden_input) == 'array') {
 		let seen = {};
 		for (let item in hidden_input) {
@@ -119,7 +119,7 @@ if (!cfg.get('maofan', 'main'))
 
 if (!hidden_provided) {
 	hidden_list = filter(
-		map(split(trim('' + (cfg.get('maofan', 'main', 'sidebar_hidden') ?? '')), /[,\s]+/), e => lc(trim(e))),
+		map(split(trim('' + (cfg.get('maofan', 'main', 'sidebar_hidden') ?? '')), /[,[:space:]]+/), e => lc(trim(e))),
 		e => match(e, /^[a-z0-9_.\/-]{1,120}$/)
 	);
 }

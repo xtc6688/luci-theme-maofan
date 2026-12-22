@@ -72,7 +72,7 @@ function read_settings() {
 	let brand_title = trim('' + (cfg.get('maofan', 'main', 'brand_title') ?? ''));
 	let update_check = (cfg.get('maofan', 'main', 'update_check') ?? '1') != '0';
 	let sidebar_hidden = filter(
-		map(split(trim('' + (cfg.get('maofan', 'main', 'sidebar_hidden') ?? '')), /[,\s]+/), e => lc(trim(e))),
+		map(split(trim('' + (cfg.get('maofan', 'main', 'sidebar_hidden') ?? '')), /[,[:space:]]+/), e => lc(trim(e))),
 		e => match(e, /^[a-z0-9_.\/-]{1,120}$/)
 	);
 	return {
@@ -196,7 +196,7 @@ if (action == 'import') {
 		if (type(st.sidebar_hidden) == 'array' || type(st.sidebar_hidden) == 'string') {
 			let hidden_input = st.sidebar_hidden;
 			if (type(hidden_input) == 'string')
-				hidden_input = split(hidden_input, /[,\s]+/);
+				hidden_input = split(hidden_input, /[,[:space:]]+/);
 			let hidden_clean = [];
 			let hidden_seen = {};
 			for (let item in hidden_input) {

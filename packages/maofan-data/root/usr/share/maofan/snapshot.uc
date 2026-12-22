@@ -1653,7 +1653,7 @@ let response = {
 		wan: trim('' + (cfg.get('maofan', 'main', 'wan') ?? 'auto')) || 'auto',
 		nav_layout: lc(trim('' + (cfg.get('maofan', 'main', 'nav_layout') ?? 'side'))) == 'top' ? 'top' : 'side',
 		sidebar_hidden: filter(
-			map(split(trim('' + (cfg.get('maofan', 'main', 'sidebar_hidden') ?? '')), /[,\s]+/), e => lc(trim(e))),
+			map(split(trim('' + (cfg.get('maofan', 'main', 'sidebar_hidden') ?? '')), /[,[:space:]]+/), e => lc(trim(e))),
 			e => match(e, /^[a-z0-9_.\/-]{1,120}$/)
 		),
 		temp_layout: lc(trim('' + (cfg.get('maofan', 'main', 'temp_layout') ?? 'grid'))) == 'stack' ? 'stack' : 'grid',

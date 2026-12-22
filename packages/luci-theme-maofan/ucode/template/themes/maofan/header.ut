@@ -14,7 +14,7 @@
 	const brand_title = striptags((type(custom_brand) == 'string' && length(trim(custom_brand))) ? trim(custom_brand) : (version.distname ?? 'OpenWrt'));
 	const nav_layout = lc(trim('' + (uci.get('maofan', 'main', 'nav_layout') ?? 'side'))) == 'top' ? 'top' : 'side';
 	const sidebar_hidden = filter(
-		map(split(trim('' + (uci.get('maofan', 'main', 'sidebar_hidden') ?? '')), /[,\s]+/), e => trim(e)),
+		map(split(trim('' + (uci.get('maofan', 'main', 'sidebar_hidden') ?? '')), /[,[:space:]]+/), e => trim(e)),
 		e => length(e) > 0
 	);
 	const sidebar_hidden_json = replace(sprintf('%J', sidebar_hidden), /</g, '\\u003c');

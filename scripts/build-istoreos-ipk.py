@@ -214,6 +214,7 @@ fi
 
 echo "[*] 安装完成。请重新登录 LuCI。"
 echo "    主页右上角设置 -> 侧边栏功能，可关闭首页/网络向导。"
+exit 0
 #__MAOFAN_PAYLOAD__
 '''
 

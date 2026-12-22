@@ -458,7 +458,8 @@ header #indicators [data-indicator][data-clickable]:hover {
 }
 
 /* User-selected sidebar menu visibility (settings -> 侧边栏菜单) */
-header #topmenu > li.mf-menu-hidden {
+header #topmenu li.mf-menu-hidden,
+header #topmenu li[data-mf-menu-hidden] {
 	display: none !important;
 }
 

@@ -94,7 +94,14 @@
 		var menu = document.getElementById('topmenu');
 		if (!menu)
 			return;
-		Array.from(menu.querySelectorAll('li')).forEach(function(li) {
+		var items = Array.from(menu.querySelectorAll('li'));
+		if (!items.length) {
+			// Fallback for themes that render the menu without <li> wrappers.
+			items = Array.from(menu.querySelectorAll('a[href]')).map(function(a) {
+				return a.closest('li') || a;
+			});
+		}
+		items.forEach(function(li) {
 			var link = direct(li, 'A') || li.querySelector('a[href]');
 			var paths = [];
 			var dataPath = normalizeMenuPath(li.getAttribute('data-mf-menu-path'));
