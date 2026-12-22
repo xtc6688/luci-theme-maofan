@@ -54,20 +54,20 @@ jobs:
           find sdk/bin/packages -type f \( -name '*.apk' -o -name '*.ipk' \) | sort
           for f in $(find sdk/bin/packages -type f -name 'maofan-istoreos*.apk'); do
             echo "== $f =="
-            tar -tzf "$f" | head -60
+            file "$f"
           done
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: maofan-istoreos-apk
-          path: sdk/bin/packages/*/luci/maofan-istoreos*.apk
+          path: sdk/bin/packages/*/*/maofan-istoreos*.apk
 
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: istoreos-${{ github.run_number }}
           name: MaoFan iStoreOS all-in-one (run ${{ github.run_number }})
-          files: sdk/bin/packages/*/luci/maofan-istoreos*.apk
+          files: sdk/bin/packages/*/*/maofan-istoreos*.apk
         env:
           GITHUB_TOKEN: ${{ github.token }}
