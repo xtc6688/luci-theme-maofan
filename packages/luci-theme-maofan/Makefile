@@ -28,7 +28,7 @@ define Package/luci-theme-maofan/postinst
 #!/bin/sh
 [ -n "$$IPKG_INSTROOT" ] && exit 0
 /etc/uci-defaults/30-luci-theme-maofan
-rm -f /tmp/luci-indexcache.*
+	rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache /tmp/luci-template-cache*
 /etc/init.d/rpcd reload >/dev/null 2>&1 || true
 exit 0
 endef

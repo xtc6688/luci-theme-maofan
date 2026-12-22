@@ -32,7 +32,7 @@ endef
 define Package/maofan-data/postinst
 #!/bin/sh
 [ -n "$$IPKG_INSTROOT" ] && exit 0
-rm -f /tmp/luci-indexcache.*
+	rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache /tmp/luci-template-cache*
 /etc/init.d/rpcd reload >/dev/null 2>&1 || true
 /etc/init.d/maofan-collector enable >/dev/null 2>&1 || true
 /etc/init.d/maofan-collector restart >/dev/null 2>&1 || true

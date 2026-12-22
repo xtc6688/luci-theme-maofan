@@ -489,7 +489,7 @@ fi
 install_stun_bin
 
 # 清理 LuCI 缓存并重载 rpcd（若新注册的 ubus 接口未生效则自动 restart）
-rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache
+rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache /tmp/luci-template-cache*
 if [ -x /etc/init.d/rpcd ]; then
 	/etc/init.d/rpcd reload >/dev/null 2>&1 || true
 	if command -v ubus >/dev/null 2>&1 && ! ubus list maofan >/dev/null 2>&1; then

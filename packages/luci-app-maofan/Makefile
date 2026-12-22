@@ -25,7 +25,7 @@ endef
 define Package/luci-app-maofan/postinst
 #!/bin/sh
 [ -n "$$IPKG_INSTROOT" ] && exit 0
-rm -f /tmp/luci-indexcache.*
+	rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache /tmp/luci-template-cache*
 /etc/init.d/rpcd reload >/dev/null 2>&1 || true
 exit 0
 endef

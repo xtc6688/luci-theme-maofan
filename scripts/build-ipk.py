@@ -92,7 +92,7 @@ for pkg, deps in DEPS.items():
 	post = '#!/bin/sh\n[ -n "${IPKG_INSTROOT:-}" ] && exit 0\n'
 	if pkg == 'luci-theme-maofan':
 		post += '/etc/uci-defaults/30-luci-theme-maofan\n'
-	post += 'rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache\n'
+	post += 'rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache /tmp/luci-template-cache*\n'
 	post += '[ -f /usr/lib/opkg/status ] && touch /usr/lib/opkg/status 2>/dev/null || true\n'
 	post += '[ -f /lib/apk/db/installed ] && touch /lib/apk/db/installed 2>/dev/null || true\n'
 	post += '/etc/init.d/rpcd reload >/dev/null 2>&1 || true\n'

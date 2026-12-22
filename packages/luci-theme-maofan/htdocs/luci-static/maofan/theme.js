@@ -39,20 +39,27 @@
 	}
 
 	function applySidebarHidden() {
-		if (!nav)
+		var menu = document.getElementById('topmenu');
+		if (!menu)
 			return;
-		Array.from(nav.children).forEach(function(li) {
+		Array.from(menu.children).forEach(function(li) {
 			if (!li || li.tagName !== 'LI')
 				return;
-			var path = normalizeMenuPath(li.getAttribute('data-mf-menu-path'));
-			if (!path) {
-				var link = direct(li, 'A');
-				if (link)
-					path = menuPathFromHref(link.getAttribute('href'));
+			var link = direct(li, 'A') || li.querySelector('a[href]');
+			var paths = [];
+			var dataPath = normalizeMenuPath(li.getAttribute('data-mf-menu-path'));
+			if (dataPath)
+				paths.push(dataPath);
+			var href = link ? link.getAttribute('href') : '';
+			if (href && href !== '#') {
+				var hrefPath = menuPathFromHref(href);
+				if (hrefPath && hrefPath !== dataPath)
+					paths.push(hrefPath);
 			}
-			if (!path)
+			if (!paths.length)
 				return;
-			if (hiddenMenuPaths[path]) {
+			var hidden = paths.some(function(path) { return !!hiddenMenuPaths[path]; });
+			if (hidden) {
 				li.classList.add('mf-menu-hidden');
 				li.setAttribute('data-mf-menu-hidden', '1');
 			} else {
@@ -76,7 +83,10 @@
 		var list = null;
 		if (Array.isArray(window.MAOFAN_SIDEBAR_HIDDEN)) {
 			list = window.MAOFAN_SIDEBAR_HIDDEN;
-		} else {
+			if (!list.length)
+				list = null;
+		}
+		if (!list) {
 			try {
 				var raw = localStorage.getItem('maofan-sidebar-hidden');
 				if (raw)
@@ -96,6 +106,14 @@
 	window.maofanApplySidebarHidden = function(list) {
 		setHiddenMenuPaths(list);
 	};
+
+	// Re-apply after late menu renders (iStoreOS can replace the menu node after login).
+	var hiddenRetry = setInterval(applySidebarHidden, 400);
+	setTimeout(function() {
+		clearInterval(hiddenRetry);
+	}, 6000);
+	window.addEventListener('pageshow', applySidebarHidden);
+	window.addEventListener('focus', applySidebarHidden);
 
 	function getSysDark() {
 		return !!(sysDarkQuery && sysDarkQuery.matches);

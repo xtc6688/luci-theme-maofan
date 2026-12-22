@@ -131,7 +131,7 @@ uci -q set luci.themes.Maofan=/luci-static/maofan
 uci -q set luci.main.mediaurlbase=/luci-static/maofan
 uci commit luci
 
-rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache
+rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache /tmp/luci-template-cache*
 [ -f /usr/lib/opkg/status ] && touch /usr/lib/opkg/status 2>/dev/null || true
 [ -f /lib/apk/db/installed ] && touch /lib/apk/db/installed 2>/dev/null || true
 /etc/init.d/rpcd reload >/dev/null 2>&1 || true
