@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build architecture-independent opkg packages without an SDK. Native APKs: use SDK Makefiles."""
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import io
 import tarfile
 import hashlib
@@ -9,7 +9,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'dist'
 OUT.mkdir(exist_ok=True)
-VERSION = '1.3.2-r1'
+VERSION = '1.3.3-r1'
 BUILD_MTIME = int(time.time())
 
 DEPS = {
@@ -30,7 +30,7 @@ def archive(items):
 	with tarfile.open(fileobj=b, mode='w:gz', format=tarfile.USTAR_FORMAT) as t:
 		directories = set()
 		for name, _, _ in items:
-			parent = Path(name).parent
+			parent = PurePosixPath(name).parent
 			while str(parent) not in ('.', '/'):
 				directories.add(str(parent))
 				parent = parent.parent
@@ -74,7 +74,7 @@ for pkg, deps in DEPS.items():
 			rel = f.relative_to(base)
 			if any(part.startswith('.') for part in rel.parts):
 				continue
-			path = prefix + str(rel)
+			path = prefix + rel.as_posix()
 			mode = 0o755 if is_executable(path) else 0o644
 			files.append(('./' + path, f.read_bytes(), mode))
 

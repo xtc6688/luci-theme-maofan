@@ -2,7 +2,7 @@
 	'use strict';
 
 	// Clear stale LuCI sessionStorage menu cache when theme version changes
-	var THEME_VER = '1.3.2';
+	var THEME_VER = '1.3.3';
 	try {
 		if (localStorage.getItem('maofan-menu-ver') !== THEME_VER) {
 			sessionStorage.removeItem('luci-session-store');
@@ -17,6 +17,85 @@
 	var nav = document.getElementById('topmenu');
 	var mobile = document.getElementById('mf-menu-toggle');
 	var sysDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+	var hiddenMenuPaths = {};
+
+	function normalizeMenuPath(value) {
+		var path = String(value || '').trim().replace(/\\/g, '/');
+		if (!path)
+			return '';
+		path = path.replace(/^https?:\/\/[^/]+/i, '');
+		path = path.replace(/^\/+/, '');
+		path = path.replace(/^cgi-bin\/luci\//, '');
+		path = path.replace(/\/+$/, '');
+		return path;
+	}
+
+	function menuPathFromHref(href) {
+		try {
+			return normalizeMenuPath(new URL(href, location.href).pathname);
+		} catch (e) {
+			return '';
+		}
+	}
+
+	function applySidebarHidden() {
+		if (!nav)
+			return;
+		Array.from(nav.children).forEach(function(li) {
+			if (!li || li.tagName !== 'LI')
+				return;
+			var path = normalizeMenuPath(li.getAttribute('data-mf-menu-path'));
+			if (!path) {
+				var link = direct(li, 'A');
+				if (link)
+					path = menuPathFromHref(link.getAttribute('href'));
+			}
+			if (!path)
+				return;
+			if (hiddenMenuPaths[path]) {
+				li.classList.add('mf-menu-hidden');
+				li.setAttribute('data-mf-menu-hidden', '1');
+			} else {
+				li.classList.remove('mf-menu-hidden');
+				li.removeAttribute('data-mf-menu-hidden');
+			}
+		});
+	}
+
+	function setHiddenMenuPaths(list) {
+		hiddenMenuPaths = {};
+		(Array.isArray(list) ? list : []).forEach(function(path) {
+			path = normalizeMenuPath(path);
+			if (path)
+				hiddenMenuPaths[path] = true;
+		});
+		applySidebarHidden();
+	}
+
+	function loadHiddenMenuPaths() {
+		var list = null;
+		if (Array.isArray(window.MAOFAN_SIDEBAR_HIDDEN)) {
+			list = window.MAOFAN_SIDEBAR_HIDDEN;
+		} else {
+			try {
+				var raw = localStorage.getItem('maofan-sidebar-hidden');
+				if (raw)
+					list = JSON.parse(raw);
+			} catch (e) {}
+		}
+		setHiddenMenuPaths(list || []);
+	}
+
+	loadHiddenMenuPaths();
+
+	window.addEventListener('maofan-sidebar-hidden-changed', function(ev) {
+		if (ev && Array.isArray(ev.detail))
+			setHiddenMenuPaths(ev.detail);
+	});
+
+	window.maofanApplySidebarHidden = function(list) {
+		setHiddenMenuPaths(list);
+	};
 
 	function getSysDark() {
 		return !!(sysDarkQuery && sysDarkQuery.matches);
@@ -262,6 +341,7 @@
 				} catch (e) {}
 			}
 		});
+		applySidebarHidden();
 	}
 
 	nav.addEventListener('click', function(event) {

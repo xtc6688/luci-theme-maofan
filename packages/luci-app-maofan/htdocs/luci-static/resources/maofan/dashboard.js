@@ -3,7 +3,7 @@
 'require maofan.core as core';
 'require maofan.overlays as overlays';
 
-var VERSION = '1.3.2';
+var VERSION = '1.3.3';
 var SVG_NS = 'http://www.w3.org/2000/svg';
 var DEFAULT_VISIBLE_DEVICES = 6;
 
@@ -1388,6 +1388,19 @@ function mount(root, api) {
 			wpSelect.appendChild(o);
 		});
 
+		var sidebarListEl = el('div', 'mf-set-sidebar-list');
+		var sidebarHint = el('p', 'mf-set-hint', '取消勾选后，对应菜单会从侧边栏隐藏；保存后立即生效，可随时在此恢复。');
+		var showAllSidebarBtn = el('button', 'mf-set-link-btn', '全部显示');
+		showAllSidebarBtn.type = 'button';
+		var sidebarField = add(el('div', 'mf-set-field'), [
+			add(el('div', 'mf-set-sidebar-head'), [
+				el('label', 'mf-set-label', '侧边栏菜单'),
+				showAllSidebarBtn
+			]),
+			sidebarListEl,
+			sidebarHint
+		]);
+
 		var updCheck = document.createElement('input');
 		updCheck.type = 'checkbox';
 		updCheck.className = 'mf-set-checkbox';
@@ -1561,6 +1574,7 @@ function mount(root, api) {
 		var body = add(el('div', 'mf-upd-body mf-set-body'), [
 			makeField('监控上联接口', [wanSelect, wanCustomInput, wanHint]),
 			makeField('导航栏位置', [navSelect]),
+			sidebarField,
 			makeField('温度显示方式', [tempSelect]),
 			makeField('自定义品牌标题', [brandInput]),
 			makeField('登录页壁纸模式', [wpSelect]),
@@ -1710,9 +1724,80 @@ function mount(root, api) {
 			msgEl.style.display = '';
 		}
 
+		function collectSidebarItems() {
+			var nav = document.getElementById('topmenu');
+			if (!nav)
+				return [];
+			var items = [];
+			Array.from(nav.children).forEach(function(li) {
+				if (!li || li.tagName !== 'LI')
+					return;
+				var path = li.getAttribute('data-mf-menu-path') || '';
+				var link = null;
+				Array.from(li.children).forEach(function(child) {
+					if (!link && child.tagName === 'A')
+						link = child;
+				});
+				var label = link ? link.textContent.replace(/&darr;|↓/g, '').trim() : '';
+				if (path && label)
+					items.push({ path: path, label: label });
+			});
+			return items;
+		}
+
+		function hiddenSetFromSettings(st) {
+			var set = {};
+			var list = st && Array.isArray(st.sidebar_hidden) ? st.sidebar_hidden : [];
+			list.forEach(function(path) {
+				if (path)
+					set[String(path)] = true;
+			});
+			return set;
+		}
+
+		function populateSidebarList(st) {
+			var hidden = hiddenSetFromSettings(st);
+			var items = collectSidebarItems();
+			sidebarListEl.replaceChildren();
+			if (!items.length) {
+				sidebarListEl.appendChild(el('p', 'mf-set-hint', '侧边栏菜单尚未加载，请刷新页面后重试。'));
+				return;
+			}
+			items.forEach(function(item) {
+				var cb = document.createElement('input');
+				cb.type = 'checkbox';
+				cb.className = 'mf-set-checkbox';
+				cb.checked = !hidden[item.path];
+				cb.setAttribute('data-menu-path', item.path);
+				sidebarListEl.appendChild(add(el('label', 'mf-set-check-row mf-set-sidebar-row'), [
+					cb,
+					el('span', '', item.label)
+				]));
+			});
+		}
+
+		function collectHiddenPaths() {
+			var hidden = [];
+			Array.from(sidebarListEl.querySelectorAll('input[type="checkbox"]')).forEach(function(cb) {
+				if (!cb.checked) {
+					var path = cb.getAttribute('data-menu-path');
+					if (path)
+						hidden.push(path);
+				}
+			});
+			return hidden;
+		}
+
+		showAllSidebarBtn.onclick = function() {
+			Array.from(sidebarListEl.querySelectorAll('input[type="checkbox"]')).forEach(function(cb) {
+				cb.checked = true;
+			});
+		};
+
 		function populateForm(st) {
 			populateWanOptions(st.wan || 'auto', st.interfaces || []);
 			navSelect.value = st.nav_layout === 'top' ? 'top' : 'side';
+			populateSidebarList(st);
 			tempSelect.value = st.temp_layout === 'stack' ? 'stack' : 'grid';
 			brandInput.value = st.brand_title || '';
 			var wm = st.wallpaper_mode || 'bing';
@@ -1723,6 +1808,15 @@ function mount(root, api) {
 		function applySettings(st) {
 			if (latest)
 				latest.settings = Object.assign({}, latest.settings || {}, st);
+			var hidden = Array.isArray(st.sidebar_hidden) ? st.sidebar_hidden : [];
+			try {
+				localStorage.setItem('maofan-sidebar-hidden', JSON.stringify(hidden));
+			} catch (e) {}
+			if (typeof window.maofanApplySidebarHidden === 'function')
+				window.maofanApplySidebarHidden(hidden);
+			try {
+				window.dispatchEvent(new CustomEvent('maofan-sidebar-hidden-changed', { detail: hidden }));
+			} catch (e) {}
 			if (st.nav_layout === 'top') {
 				document.documentElement.setAttribute('data-nav', 'top');
 				document.querySelectorAll('#topmenu li.mf-branch.mf-open').forEach(function(b) {
@@ -1764,6 +1858,7 @@ function mount(root, api) {
 				var res = await api.settingsSave({
 					wan: wanVal,
 					nav_layout: navSelect.value === 'top' ? 'top' : 'side',
+					sidebar_hidden: collectHiddenPaths(),
 					temp_layout: tempSelect.value === 'stack' ? 'stack' : 'grid',
 					brand_title: String(brandInput.value || '').trim(),
 					wallpaper_mode: wpSelect.value || 'bing',

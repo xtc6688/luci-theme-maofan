@@ -85,6 +85,31 @@ if (!(wp_mode in ['bing', 'local', 'gradient', 'custom']))
 // Validate update_check
 let upd_val = (req.update_check === false || req.update_check === 0 || req.update_check === '0') ? '0' : '1';
 
+// Validate sidebar_hidden: top-level menu paths such as admin/status
+let hidden_provided = (req.sidebar_hidden != null);
+let hidden_list = [];
+if (hidden_provided) {
+	let hidden_input = req.sidebar_hidden;
+	if (type(hidden_input) == 'string')
+		hidden_input = split(hidden_input, /[,\s]+/);
+	if (type(hidden_input) == 'array') {
+		let seen = {};
+		for (let item in hidden_input) {
+			if (type(item) != 'string')
+				continue;
+			let path = lc(trim(replace(item, /[[:cntrl:]]/g, '')));
+			if (!match(path, /^[a-z0-9_.\/-]{1,120}$/))
+				continue;
+			if (seen[path])
+				continue;
+			seen[path] = true;
+			push(hidden_list, path);
+			if (length(hidden_list) >= 64)
+				break;
+		}
+	}
+}
+
 let cfg = cursor();
 let prev_wan = trim('' + (cfg.get('maofan', 'main', 'wan') ?? 'auto'));
 let prev_wp = lc(trim('' + (cfg.get('maofan', 'main', 'wallpaper_mode') ?? 'bing')));
@@ -92,8 +117,16 @@ let prev_wp = lc(trim('' + (cfg.get('maofan', 'main', 'wallpaper_mode') ?? 'bing
 if (!cfg.get('maofan', 'main'))
 	cfg.set('maofan', 'main', 'main');
 
+if (!hidden_provided) {
+	hidden_list = filter(
+		map(split(trim('' + (cfg.get('maofan', 'main', 'sidebar_hidden') ?? '')), /[,\s]+/), e => lc(trim(e))),
+		e => match(e, /^[a-z0-9_.\/-]{1,120}$/)
+	);
+}
+
 cfg.set('maofan', 'main', 'wan', wan_val);
 cfg.set('maofan', 'main', 'nav_layout', nav_layout);
+cfg.set('maofan', 'main', 'sidebar_hidden', join(',', hidden_list));
 cfg.set('maofan', 'main', 'temp_layout', temp_layout);
 cfg.set('maofan', 'main', 'brand_title', raw_brand);
 cfg.set('maofan', 'main', 'wallpaper_mode', wp_mode);
@@ -117,6 +150,7 @@ reply({
 	settings: {
 		wan: wan_val,
 		nav_layout: nav_layout,
+		sidebar_hidden: hidden_list,
 		temp_layout: temp_layout,
 		brand_title: raw_brand,
 		wallpaper_mode: wp_mode,

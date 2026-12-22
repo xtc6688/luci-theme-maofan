@@ -4459,6 +4459,35 @@ html[data-darkmode="true"] .mf-cg-tooltip {
 	color: var(--mf-muted);
 }
 
+.mf-set-sidebar-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.mf-set-sidebar-list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	max-height: 190px;
+	overflow-y: auto;
+	padding: 6px 8px;
+	border: 1px solid var(--mf-border);
+	border-radius: 10px;
+	background: var(--mf-card-subtle);
+}
+
+.mf-set-sidebar-row {
+	width: 100%;
+	padding: 4px 2px;
+	font-size: 12.5px;
+}
+
+.mf-set-sidebar-row:hover {
+	color: var(--mf-accent);
+}
+
 .mf-set-check-row {
 	display: inline-flex;
 	align-items: center;

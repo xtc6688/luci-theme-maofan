@@ -71,9 +71,14 @@ function read_settings() {
 	let wan = trim('' + (cfg.get('maofan', 'main', 'wan') ?? 'auto'));
 	let brand_title = trim('' + (cfg.get('maofan', 'main', 'brand_title') ?? ''));
 	let update_check = (cfg.get('maofan', 'main', 'update_check') ?? '1') != '0';
+	let sidebar_hidden = filter(
+		map(split(trim('' + (cfg.get('maofan', 'main', 'sidebar_hidden') ?? '')), /[,\s]+/), e => lc(trim(e))),
+		e => match(e, /^[a-z0-9_.\/-]{1,120}$/)
+	);
 	return {
 		wan: length(wan) ? wan : 'auto',
 		nav_layout: nav_layout == 'top' ? 'top' : 'side',
+		sidebar_hidden,
 		temp_layout: temp_layout == 'stack' ? 'stack' : 'grid',
 		brand_title,
 		wallpaper_mode: (wallpaper_mode == 'local' || wallpaper_mode == 'gradient') ? wallpaper_mode : 'bing',
@@ -186,6 +191,26 @@ if (action == 'import') {
 		}
 		if (st.nav_layout == 'top' || st.nav_layout == 'side') {
 			cfg.set('maofan', 'main', 'nav_layout', st.nav_layout);
+			updated_settings = true;
+		}
+		if (type(st.sidebar_hidden) == 'array' || type(st.sidebar_hidden) == 'string') {
+			let hidden_input = st.sidebar_hidden;
+			if (type(hidden_input) == 'string')
+				hidden_input = split(hidden_input, /[,\s]+/);
+			let hidden_clean = [];
+			let hidden_seen = {};
+			for (let item in hidden_input) {
+				if (type(item) != 'string')
+					continue;
+				let path = lc(trim(replace(item, /[[:cntrl:]]/g, '')));
+				if (!match(path, /^[a-z0-9_.\/-]{1,120}$/) || hidden_seen[path])
+					continue;
+				hidden_seen[path] = true;
+				push(hidden_clean, path);
+				if (length(hidden_clean) >= 64)
+					break;
+			}
+			cfg.set('maofan', 'main', 'sidebar_hidden', join(',', hidden_clean));
 			updated_settings = true;
 		}
 		if (st.temp_layout == 'stack' || st.temp_layout == 'grid') {

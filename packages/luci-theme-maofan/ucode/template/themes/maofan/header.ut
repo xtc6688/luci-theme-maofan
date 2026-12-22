@@ -13,6 +13,11 @@
 	let custom_brand = uci.get('maofan', 'main', 'brand_title');
 	const brand_title = striptags((type(custom_brand) == 'string' && length(trim(custom_brand))) ? trim(custom_brand) : (version.distname ?? 'OpenWrt'));
 	const nav_layout = lc(trim('' + (uci.get('maofan', 'main', 'nav_layout') ?? 'side'))) == 'top' ? 'top' : 'side';
+	const sidebar_hidden = filter(
+		map(split(trim('' + (uci.get('maofan', 'main', 'sidebar_hidden') ?? '')), /[,\s]+/), e => trim(e)),
+		e => length(e) > 0
+	);
+	const sidebar_hidden_json = replace(sprintf('%J', sidebar_hidden), /</g, '\\u003c');
 	const fw_version = striptags(boardinfo.release?.version ? `${boardinfo.release.version}${boardinfo.release.revision ? ' · ' + boardinfo.release.revision : ''}` : `${version.distversion ?? ''} ${version.distrevision ?? ''}`);
 
 	http.prepare_content('text/html; charset=UTF-8');
@@ -43,9 +48,10 @@
 					if (localStorage.getItem('maofan-sidebar') === 'collapsed')
 						document.documentElement.setAttribute('data-sidebar', 'collapsed');
 				} catch (e) {}
+				window.MAOFAN_SIDEBAR_HIDDEN = {{ sidebar_hidden_json }};
 			})();
 		</script>
-		<link rel="stylesheet" href="{{ media }}/cascade.css?v=1.3.2-1">
+		<link rel="stylesheet" href="{{ media }}/cascade.css?v=1.3.3-1">
 		
 		<link rel="icon" href="{{ media }}/cat-logo.svg" type="image/svg+xml">
 		{% if (node?.css): %}

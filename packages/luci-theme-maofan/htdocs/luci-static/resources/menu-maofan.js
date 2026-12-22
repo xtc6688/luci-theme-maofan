@@ -73,8 +73,9 @@ return baseclass.extend({
 			var subclass = (!level && submenu.firstElementChild) ? 'dropdown' : '';
 			var linkclass = (!level && submenu.firstElementChild) ? 'menu' : '';
 			var linkurl = submenu.firstElementChild ? '#' : L.url(url, child.name);
+			var menuPath = url ? url + '/' + child.name : child.name;
 
-			var li = E('li', { 'class': subclass }, [
+			var li = E('li', { 'class': subclass, 'data-mf-menu-path': menuPath }, [
 				E('a', { 'class': linkclass, 'href': linkurl }, [ _(child.title) ]),
 				submenu
 			]);
