@@ -72,3 +72,25 @@ rm -f /tmp/luci-indexcache.*
 ```
 
 然后重新登录，打开「主页」右上角设置按钮，在「侧边栏菜单」中勾选/取消勾选即可。
+
+## 6. iStoreOS 全合一桌装包
+
+新增 `packages/maofan-istoreos/`，把主题、仪表盘、采集器、rpcd 接口和多架构 STUN 二进制合并成一个包：
+
+- `maofan-istoreos_1.3.3-r1_all.ipk`：iStoreOS 24.10 / OpenWrt 24.10 及更早（opkg）
+- `maofan-istoreos-auto_1.3.3-r1.run`：自动检测 `opkg` / `apk`，适合 iStoreOS 24.10 与 25.12+
+- `.github/workflows/build-istoreos-apk.yml`：用 OpenWrt 25.12.7 SDK 构建原生 `.apk`
+
+STUN 二进制覆盖 `amd64 / 386 / arm64 / armv7 / mips / mipsel / riscv64`，由 `/usr/libexec/maofan-stun` 包装器按 `uname -m` 自动选择。
+
+本地构建：
+
+```sh
+python3 scripts/build-istoreos-ipk.py
+```
+
+产物位于 `dist/`：
+
+- `maofan-istoreos_1.3.3-r1_all.ipk`
+- `maofan-istoreos-auto_1.3.3-r1.run`
+- `SHA256SUMS-istoreos.txt`

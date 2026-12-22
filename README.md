@@ -80,6 +80,20 @@ curl -fsSL https://mao.fan/openwrt/theme/install.sh | sh -s -- --uninstall
 
 ## 手动安装与源码编译
 
+### iStoreOS 直装包
+
+iStoreOS 24.10 及更早版本使用 `opkg`，25.12 及更新版本使用 `apk`。本仓库提供两种直装方式：
+
+```sh
+# iStoreOS 24.10 / OpenWrt 24.10 及更早（opkg）
+opkg install maofan-istoreos_1.3.3-r1_all.ipk
+
+# iStoreOS 25.12+（apk）或不确定版本：自动检测包管理器
+sh maofan-istoreos-auto_1.3.3-r1.run
+```
+
+全合一包已包含主题、仪表盘、采集器、rpcd 接口，以及 `amd64 / 386 / arm64 / armv7 / mips / mipsel / riscv64` 七种架构的静态 `maofan-stun` 二进制。安装后会自动切换到 MaoFan 主题并启动采集器。
+
 ### 手动下载 `.ipk` 安装
 
 从 [Releases](https://github.com/huladabang/luci-theme-maofan/releases) 下载最新版本的三个架构无关安装包并上传至路由器 `/tmp/`：
@@ -99,6 +113,7 @@ uci commit luci
 ```text
 CONFIG_PACKAGE_maofan-data=y
 CONFIG_PACKAGE_maofan-stun=y
+CONFIG_PACKAGE_maofan-istoreos=y
 CONFIG_PACKAGE_luci-app-maofan=y
 CONFIG_PACKAGE_luci-theme-maofan=y
 CONFIG_PACKAGE_nlbwmon=y
