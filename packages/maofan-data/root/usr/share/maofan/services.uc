@@ -39,6 +39,110 @@ function http_json(url, timeout, max_bytes) {
 	}
 }
 
+function http_text_auth(url, timeout, max_bytes, secret) {
+	let auth = '';
+	if (length(secret))
+		auth = " -H 'Authorization: Bearer " + secret + "'";
+	let cmd = "curl -s -m " + timeout + auth + " '" + url + "' 2>/dev/null";
+	let p = fs.popen(cmd, 'r');
+	if (!p)
+		return '';
+	let out = read_all(p, max_bytes ?? 65536);
+	p.close();
+	return out;
+}
+
+function http_json_auth(url, timeout, max_bytes, secret) {
+	let out = http_text_auth(url, timeout, max_bytes, secret);
+	if (!length(trim(out)))
+		return null;
+	try {
+		return json(out);
+	} catch (e) {
+		return null;
+	}
+}
+
+function read_openclash_secret(path) {
+	let raw = fs.readfile(path) ?? '';
+	let m = match(raw, /secret:[[:space:]]*([^\n]+)/);
+	if (!m)
+		return '';
+	return trim(replace(m[1], /^["']|["']$/g, ''));
+}
+
+function read_openclash_controller(path) {
+	let raw = fs.readfile(path) ?? '';
+	let m = match(raw, /external-controller:[[:space:]]*["']?([^\n"']+)/);
+	if (!m)
+		return null;
+	let parts = split(trim(m[1]), ':');
+	return { host: trim(parts[0] ?? ''), port: trim(parts[1] ?? '') };
+}
+
+function openclash_api() {
+	let cfg = cursor();
+	let enabled = (cfg.get('openclash', 'config', 'enable') ?? '0') == '1';
+	if (!enabled)
+		return null;
+	let port = trim('' + (cfg.get('openclash', 'config', 'cn_port') ?? '9090'));
+	if (!length(port))
+		port = '9090';
+	let secret = trim('' + (cfg.get('maofan', 'main', 'openclash_secret') ?? ''));
+	let config_path = trim('' + (cfg.get('openclash', 'config', 'config_path') ?? ''));
+	let controller = null;
+	if (length(config_path)) {
+		if (!length(secret))
+			secret = read_openclash_secret(config_path);
+		controller = read_openclash_controller(config_path);
+	}
+	if (!length(secret) || !controller) {
+		let dir = '/etc/openclash/config';
+		let list = null;
+		if (fs.lsdir)
+			list = fs.lsdir(dir) ?? [];
+		if (list) {
+			for (let f in list) {
+				if (!match(f, /\.ya?ml$/))
+					continue;
+				let path = dir + '/' + f;
+				if (!length(secret)) {
+					secret = read_openclash_secret(path);
+					if (length(secret) && !controller)
+						controller = read_openclash_controller(path);
+				}
+			}
+		}
+	}
+	if (!length(secret)) {
+		let raw = fs.readfile('/etc/openclash/secret') ?? '';
+		if (length(trim(raw)))
+			secret = trim(raw);
+	}
+	let hosts = [];
+	let ports = [port];
+	if (controller) {
+		if (length(controller.host) && controller.host != '0.0.0.0' && controller.host != '::')
+			push(hosts, controller.host);
+		if (length(controller.port) && controller.port != port)
+			push(ports, controller.port);
+	}
+	push(hosts, '127.0.0.1');
+	push(hosts, 'localhost');
+	let lan = trim('' + (cfg.get('network', 'lan', 'ipaddr') ?? ''));
+	if (length(lan))
+		push(hosts, lan);
+	for (let p in ports) {
+		for (let h in hosts) {
+			let base = 'http://' + h + ':' + p;
+			let raw = http_json_auth(base + '/version', 1, 4096, secret);
+			if (raw && raw.version)
+				return { base: base, secret: secret };
+		}
+	}
+	return null;
+}
+
 function num(value) {
 	let n = +(value ?? 0);
 	return (n == n) ? n : 0;
@@ -100,9 +204,7 @@ function mosdns_stats() {
 function openclash_stats() {
 	let cfg = cursor();
 	let enabled = (cfg.get('openclash', 'config', 'enable') ?? '0') == '1';
-	let port = trim('' + (cfg.get('openclash', 'config', 'cn_port') ?? '9090'));
-	if (!length(port))
-		port = '9090';
+	let api = enabled ? openclash_api() : null;
 	let result = {
 		enabled,
 		available: false,
@@ -118,23 +220,25 @@ function openclash_stats() {
 			youtube: null
 		}
 	};
-	if (!enabled)
+	if (!api)
 		return result;
 
-	let base = 'http://127.0.0.1:' + port;
-	let version = http_json(base + '/version', 1);
-	if (!version)
+	let base = api.base;
+	let secret = api.secret;
+	let auth = length(secret) ? " -H 'Authorization: Bearer " + secret + "'" : '';
+	let version = http_json_auth(base + '/version', 1, 4096, secret);
+	if (!version || !version.version)
 		return result;
 	result.available = true;
 
-	let conn = http_json(base + '/connections', 1);
+	let conn = http_json_auth(base + '/connections', 1, 65536, secret);
 	if (conn) {
 		result.connections = length(conn.connections ?? []);
 		result.upload_total = num(conn.uploadTotal);
 		result.download_total = num(conn.downloadTotal);
 	}
 
-	let traffic = http_text(base + '/traffic', 1, 8192);
+	let traffic = http_text_auth(base + '/traffic', 1, 8192, secret);
 	let lines = split(traffic, /\n/);
 	for (let i = length(lines) - 1; i >= 0; i--) {
 		let line = trim(lines[i]);
@@ -148,10 +252,10 @@ function openclash_stats() {
 		} catch (e) {}
 	}
 
-	let pBaidu = fs.popen("curl -s -m 2 '" + base + "/proxies/PROXY/delay?url=https://www.baidu.com&timeout=2000' 2>/dev/null", 'r');
-	let pNetease = fs.popen("curl -s -m 2 '" + base + "/proxies/PROXY/delay?url=https://music.163.com&timeout=2000' 2>/dev/null", 'r');
-	let pGithub = fs.popen("curl -s -m 2 '" + base + "/proxies/PROXY/delay?url=https://github.com&timeout=2000' 2>/dev/null", 'r');
-	let pYoutube = fs.popen("curl -s -m 2 '" + base + "/proxies/PROXY/delay?url=https://www.youtube.com&timeout=2000' 2>/dev/null", 'r');
+	let pBaidu = fs.popen("curl -s -m 2" + auth + " '" + base + "/proxies/PROXY/delay?url=https://www.baidu.com&timeout=2000' 2>/dev/null", 'r');
+	let pNetease = fs.popen("curl -s -m 2" + auth + " '" + base + "/proxies/PROXY/delay?url=https://music.163.com&timeout=2000' 2>/dev/null", 'r');
+	let pGithub = fs.popen("curl -s -m 2" + auth + " '" + base + "/proxies/PROXY/delay?url=https://github.com&timeout=2000' 2>/dev/null", 'r');
+	let pYoutube = fs.popen("curl -s -m 2" + auth + " '" + base + "/proxies/PROXY/delay?url=https://www.youtube.com&timeout=2000' 2>/dev/null", 'r');
 
 	function read_delay(p) {
 		if (!p)
@@ -177,9 +281,7 @@ function openclash_stats() {
 function openclash_connections() {
 	let cfg = cursor();
 	let enabled = (cfg.get('openclash', 'config', 'enable') ?? '0') == '1';
-	let port = trim('' + (cfg.get('openclash', 'config', 'cn_port') ?? '9090'));
-	if (!length(port))
-		port = '9090';
+	let api = enabled ? openclash_api() : null;
 	let result = {
 		enabled,
 		available: false,
@@ -187,16 +289,20 @@ function openclash_connections() {
 		download_total: 0,
 		connections: []
 	};
-	if (!enabled)
+	if (!api)
 		return result;
 
-	let raw = http_json('http://127.0.0.1:' + port + '/connections', 2, 1048576);
-	if (!raw)
+	let raw = http_json_auth(api.base + '/connections', 2, 1048576, api.secret);
+	if (!raw || raw.message)
 		return result;
 	result.available = true;
 	result.upload_total = num(raw.uploadTotal);
 	result.download_total = num(raw.downloadTotal);
 	result.connections = raw.connections ?? [];
+	let proxies = http_json_auth(api.base + '/proxies', 1, 262144, api.secret);
+	let rules = http_json_auth(api.base + '/rules', 1, 131072, api.secret);
+	result.proxies = proxies?.proxies ?? {};
+	result.rules = rules?.rules ?? [];
 	return result;
 }
 

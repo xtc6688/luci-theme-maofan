@@ -54,7 +54,7 @@ var staticIpSave = rpc.declare({
 var settingsSave = rpc.declare({
 	object: 'maofan',
 	method: 'settings_save',
-	params: ['wan', 'nav_layout', 'sidebar_hidden', 'temp_layout', 'brand_title', 'wallpaper_mode', 'update_check'],
+	params: ['wan', 'nav_layout', 'sidebar_hidden', 'openclash_secret', 'temp_layout', 'brand_title', 'wallpaper_mode', 'update_check'],
 	expect: {}
 });
 
@@ -179,6 +179,7 @@ return view.extend({
 					opts.wan != null ? String(opts.wan) : 'auto',
 					opts.nav_layout === 'top' ? 'top' : 'side',
 					Array.isArray(opts.sidebar_hidden) ? opts.sidebar_hidden : [],
+					opts.openclash_secret != null ? String(opts.openclash_secret) : '',
 					opts.temp_layout === 'stack' ? 'stack' : 'grid',
 					opts.brand_title != null ? String(opts.brand_title) : '',
 					opts.wallpaper_mode != null ? String(opts.wallpaper_mode) : 'bing',

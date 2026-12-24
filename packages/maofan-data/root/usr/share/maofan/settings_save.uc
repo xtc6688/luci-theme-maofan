@@ -110,6 +110,12 @@ if (hidden_provided) {
 	}
 }
 
+// Validate OpenClash API secret (optional; empty = auto-detect)
+let secret_provided = (req.openclash_secret != null);
+let openclash_secret = trim('' + (req.openclash_secret ?? ''));
+openclash_secret = replace(openclash_secret, /[[:cntrl:]]/g, '');
+openclash_secret = utf8_truncate(openclash_secret, 128);
+
 let cfg = cursor();
 let prev_wan = trim('' + (cfg.get('maofan', 'main', 'wan') ?? 'auto'));
 let prev_wp = lc(trim('' + (cfg.get('maofan', 'main', 'wallpaper_mode') ?? 'bing')));
@@ -124,9 +130,13 @@ if (!hidden_provided) {
 	);
 }
 
+if (!secret_provided)
+	openclash_secret = trim('' + (cfg.get('maofan', 'main', 'openclash_secret') ?? ''));
+
 cfg.set('maofan', 'main', 'wan', wan_val);
 cfg.set('maofan', 'main', 'nav_layout', nav_layout);
 cfg.set('maofan', 'main', 'sidebar_hidden', join(',', hidden_list));
+cfg.set('maofan', 'main', 'openclash_secret', openclash_secret);
 cfg.set('maofan', 'main', 'temp_layout', temp_layout);
 cfg.set('maofan', 'main', 'brand_title', raw_brand);
 cfg.set('maofan', 'main', 'wallpaper_mode', wp_mode);
@@ -151,6 +161,7 @@ reply({
 		wan: wan_val,
 		nav_layout: nav_layout,
 		sidebar_hidden: hidden_list,
+		openclash_secret: openclash_secret,
 		temp_layout: temp_layout,
 		brand_title: raw_brand,
 		wallpaper_mode: wp_mode,

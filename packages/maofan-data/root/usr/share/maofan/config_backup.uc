@@ -75,10 +75,12 @@ function read_settings() {
 		map(split(trim('' + (cfg.get('maofan', 'main', 'sidebar_hidden') ?? '')), /[,[:space:]]+/), e => lc(trim(e))),
 		e => match(e, /^[a-z0-9_.\/-]{1,120}$/)
 	);
+	let openclash_secret = trim('' + (cfg.get('maofan', 'main', 'openclash_secret') ?? ''));
 	return {
 		wan: length(wan) ? wan : 'auto',
 		nav_layout: nav_layout == 'top' ? 'top' : 'side',
 		sidebar_hidden,
+		openclash_secret,
 		temp_layout: temp_layout == 'stack' ? 'stack' : 'grid',
 		brand_title,
 		wallpaper_mode: (wallpaper_mode == 'local' || wallpaper_mode == 'gradient') ? wallpaper_mode : 'bing',
@@ -211,6 +213,15 @@ if (action == 'import') {
 					break;
 			}
 			cfg.set('maofan', 'main', 'sidebar_hidden', join(',', hidden_clean));
+			updated_settings = true;
+		}
+		if (type(st.openclash_secret) == 'string') {
+			let secret = trim(replace(st.openclash_secret, /[[:cntrl:]]/g, ''));
+			secret = utf8_truncate(secret, 128);
+			if (length(secret))
+				cfg.set('maofan', 'main', 'openclash_secret', secret);
+			else
+				cfg.delete('maofan', 'main', 'openclash_secret');
 			updated_settings = true;
 		}
 		if (st.temp_layout == 'stack' || st.temp_layout == 'grid') {

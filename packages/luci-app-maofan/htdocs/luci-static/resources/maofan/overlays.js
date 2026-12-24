@@ -397,7 +397,10 @@ function createDailyBarChart(dates, series) {
 /* ============================================================================
  * 1. Real-time Connections Monitor Modal (iKuai-inspired)
  * ============================================================================ */
-function createConnectionsModal(hostRoot, api, helpers) {
+function createConnectionsModal(hostRoot, api, helpers, options) {
+	options = options || {};
+	var defaultTitle = options.title || '实时连接监控';
+	var provider = null;
 	var isOpen = false;
 	var paused = false;
 	var loading = false;
@@ -481,10 +484,11 @@ function createConnectionsModal(hostRoot, api, helpers) {
 	closeBtn.setAttribute('aria-label', '关闭');
 	closeBtn.appendChild(helpers.icon('close', 'mf-ico'));
 
+	var titleEl = el('h3', '', defaultTitle);
 	var header = add(el('div', 'mf-modal-head'), [
 		add(el('div', 'mf-modal-title-wrap'), [
 			helpers.icon('link', 'mf-card-ico'),
-			el('h3', '', '实时连接监控'),
+			titleEl,
 			totalPill
 		]),
 		add(el('div', 'mf-modal-actions'), [viewSeg, pauseBtn, refreshBtn, closeBtn])
@@ -1870,7 +1874,7 @@ function createConnectionsModal(hostRoot, api, helpers) {
 		clearTimeout(timer);
 		var t0 = Date.now();
 		try {
-			var res = await api.connections({
+			var res = provider ? await provider() : (await api.connections({
 				ip: state.ip,
 				proto: state.proto === 'all' ? '' : state.proto,
 				state: state.status === 'all' ? '' : state.status,
@@ -1880,7 +1884,7 @@ function createConnectionsModal(hostRoot, api, helpers) {
 				scope: state.scope,
 				weight: state.weight,
 				view: viewMode
-			});
+			}));
 			if (isOpen && seq === requestSeq && res && res.summary) {
 				lastRes = res;
 				renderData(res);
@@ -1913,7 +1917,7 @@ function createConnectionsModal(hostRoot, api, helpers) {
 		}
 	}
 
-	function open(initialIp) {
+	function show(initialIp) {
 		state.ip = initialIp || '';
 		state.proto = 'all';
 		state.status = 'all';
@@ -1937,6 +1941,21 @@ function createConnectionsModal(hostRoot, api, helpers) {
 			backdrop.classList.add('is-open');
 		});
 		fetchData();
+	}
+
+	function open(initialIp) {
+		provider = null;
+		titleEl.textContent = defaultTitle;
+		summaryRow.style.display = '';
+		show(initialIp);
+	}
+
+	function openWithProvider(nextProvider, title, opts) {
+		provider = nextProvider;
+		titleEl.textContent = title || defaultTitle;
+		summaryRow.style.display = (opts && opts.hideSummary) ? 'none' : '';
+		viewMode = 'graph';
+		show('');
 	}
 
 	function close() {
@@ -1978,6 +1997,7 @@ function createConnectionsModal(hostRoot, api, helpers) {
 
 	return {
 		open: open,
+		openWithProvider: openWithProvider,
 		close: close,
 		handleEscape: handleEscape,
 		destroy: destroy,

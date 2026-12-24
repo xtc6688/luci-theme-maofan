@@ -1656,6 +1656,7 @@ let response = {
 			map(split(trim('' + (cfg.get('maofan', 'main', 'sidebar_hidden') ?? '')), /[,[:space:]]+/), e => lc(trim(e))),
 			e => match(e, /^[a-z0-9_.\/-]{1,120}$/)
 		),
+		openclash_secret: trim('' + (cfg.get('maofan', 'main', 'openclash_secret') ?? '')),
 		temp_layout: lc(trim('' + (cfg.get('maofan', 'main', 'temp_layout') ?? 'grid'))) == 'stack' ? 'stack' : 'grid',
 		brand_title: trim('' + (cfg.get('maofan', 'main', 'brand_title') ?? '')),
 		wallpaper_mode: lc(trim('' + (cfg.get('maofan', 'main', 'wallpaper_mode') ?? 'bing'))) || 'bing',
