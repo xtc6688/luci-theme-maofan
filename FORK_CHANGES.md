@@ -2,7 +2,7 @@
 
 上游基线：`huladabang/luci-theme-maofan` `main`，提交 `b462e42bf99ee4f79a8592eab0c0f06af734decb`（v1.3.2）。
 
-本工作副本版本号提升为 `1.3.5`，包含以下改动。
+本工作副本版本号提升为 `1.3.6`，包含以下改动。
 
 ## 1. 首次进入改为 Dashboard
 
@@ -58,16 +58,16 @@ python3 tests/check_packages.py
 
 构建产物位于 `dist/`：
 
-- `maofan-data_1.3.5-r1_all.ipk`
-- `luci-app-maofan_1.3.5-r1_all.ipk`
-- `luci-theme-maofan_1.3.5-r1_all.ipk`
+- `maofan-data_1.3.6-r1_all.ipk`
+- `luci-app-maofan_1.3.6-r1_all.ipk`
+- `luci-theme-maofan_1.3.6-r1_all.ipk`
 
 ## 5. 安装到路由器
 
 ```sh
-opkg install /tmp/maofan-data_1.3.5-r1_all.ipk \
-  /tmp/luci-app-maofan_1.3.5-r1_all.ipk \
-  /tmp/luci-theme-maofan_1.3.5-r1_all.ipk
+opkg install /tmp/maofan-data_1.3.6-r1_all.ipk \
+  /tmp/luci-app-maofan_1.3.6-r1_all.ipk \
+  /tmp/luci-theme-maofan_1.3.6-r1_all.ipk
 uci set luci.main.mediaurlbase='/luci-static/maofan'
 uci commit luci
 rm -f /tmp/luci-indexcache.*
@@ -80,8 +80,8 @@ rm -f /tmp/luci-indexcache.*
 
 新增 `packages/maofan-istoreos/`，把主题、仪表盘、采集器、rpcd 接口和多架构 STUN 二进制合并成一个包：
 
-- `maofan-istoreos_1.3.5-r1_all.ipk`：iStoreOS 24.10 / OpenWrt 24.10 及更早（opkg）
-- `maofan-istoreos-auto_1.3.5-r1.run`：自动检测 `opkg` / `apk`，适合 iStoreOS 24.10 与 25.12+
+- `maofan-istoreos_1.3.6-r1_all.ipk`：iStoreOS 24.10 / OpenWrt 24.10 及更早（opkg）
+- `maofan-istoreos-auto_1.3.6-r1.run`：自动检测 `opkg` / `apk`，适合 iStoreOS 24.10 与 25.12+
 - `.github/workflows/build-istoreos-apk.yml`：用 OpenWrt 25.12.7 SDK 构建原生 `.apk`
 
 STUN 二进制覆盖 `amd64 / 386 / arm64 / armv7 / mips / mipsel / riscv64`，由 `/usr/libexec/maofan-stun` 包装器按 `uname -m` 自动选择。
@@ -94,11 +94,11 @@ python3 scripts/build-istoreos-ipk.py
 
 产物位于 `dist/`：
 
-- `maofan-istoreos_1.3.5-r1_all.ipk`
-- `maofan-istoreos-auto_1.3.5-r1.run`
+- `maofan-istoreos_1.3.6-r1_all.ipk`
+- `maofan-istoreos-auto_1.3.6-r1.run`
 - `SHA256SUMS-istoreos.txt`
 
-## 7. ucode 正则修复（1.3.5）
+## 7. ucode 正则修复（1.3.6）
 
 ucode 的正则引擎不支持 `\s`，会把 `\s` 当成字面量 `s`。这会导致：
 
@@ -122,3 +122,37 @@ admin/network_guide/pages/network  ->  admin/network_guide/page + /network
 - 首页、网络向导菜单被隐藏，状态菜单不受影响
 - 设置弹窗重新打开后两个勾选保持
 - `.run` 安装脚本正常退出（补了 `exit 0`）
+
+## 8. 首页服务卡片与首页编辑（1.3.6）
+
+新增「服务状态」卡片行，包含三块：
+
+1. **MosDNS 统计**
+   - 查询总数、实时 QPS、平均处理、拦截总数、缓存命中、平均延迟、单次查询
+   - 数据来源：`http://127.0.0.1:9091/plugins/stats_collector/api/v1/stats`
+2. **OpenClash 统计**
+   - 上传/下载速度、上传/下载总量、连接数
+   - 数据来源：Clash API `http://127.0.0.1:9090/connections` 与 `/traffic`
+3. **连通性测试**
+   - 百度搜索、网易云音乐、GitHub、YouTube 延迟
+   - 数据来源：Clash API `/proxies/PROXY/delay`
+
+新增后端 RPC：
+
+- `maofan.services` → `packages/maofan-data/root/usr/share/maofan/services.uc`
+- 已加入 `rpcd/maofan` 的 `list` 与 `call`，并加入 ACL 读权限
+
+首页编辑：
+
+- 设置弹窗新增「首页服务卡片」区域，可勾选显示/隐藏：
+  - MosDNS 统计
+  - OpenClash 统计
+  - 连通性测试
+- 勾选后立即生效，保存后持久化到浏览器 `localStorage`
+- 顶部新增「编辑首页」按钮，直接打开设置弹窗
+
+测试：
+
+- iStoreOS 25.12.6 x86_64，MosDNS 5.3.4 + OpenClash 0.48.002
+- `ubus call maofan services` 正确返回 MosDNS 与 OpenClash 数据
+- 渲染逻辑测试：`336 B/s`、`6.0 KB/s`、`12.8 MB`、`91.7 MB`、`97 ms` 等均正确

@@ -3,7 +3,7 @@
 'require maofan.core as core';
 'require maofan.overlays as overlays';
 
-var VERSION = '1.3.5';
+var VERSION = '1.3.6';
 var SVG_NS = 'http://www.w3.org/2000/svg';
 var DEFAULT_VISIBLE_DEVICES = 6;
 
@@ -59,6 +59,19 @@ function setText(node, value) {
 	var text = value == null ? '—' : String(value);
 	if (node.textContent !== text)
 		node.textContent = text;
+}
+
+function formatBytes(bytes) {
+	var n = Number(bytes) || 0;
+	if (n < 1024)
+		return n + ' B';
+	var units = ['KB', 'MB', 'GB', 'TB'];
+	var i = -1;
+	do {
+		n /= 1024;
+		i++;
+	} while (n >= 1024 && i < units.length - 1);
+	return n.toFixed(1) + ' ' + units[i];
 }
 
 function svgNode(tag, attrs) {
@@ -870,12 +883,27 @@ function mount(root, api) {
 	var settingsModal = null;
 	var settingsEpoch = 0;
 	var latestUpdateInfo = null;
+	var servicesData = null;
+	var servicesTimer = null;
+	var homeWidgets = { mosdns: true, openclash: true, latency: true };
+	try {
+		var savedWidgets = JSON.parse(localStorage.getItem('maofan.homepageWidgets') || '{}');
+		if (savedWidgets && typeof savedWidgets === 'object') {
+			homeWidgets.mosdns = savedWidgets.mosdns !== false;
+			homeWidgets.openclash = savedWidgets.openclash !== false;
+			homeWidgets.latency = savedWidgets.latency !== false;
+		}
+	} catch (e) {}
 
 	var css = document.createElement('link');
 	css.rel = 'stylesheet';
 	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-1';
 	document.head.appendChild(css);
 	root.classList.add('mf-dashboard');
+	loadServices();
+	if (servicesTimer)
+		clearInterval(servicesTimer);
+	servicesTimer = setInterval(loadServices, 6000);
 
 	var observer = new MutationObserver(function() {
 		if (!root.isConnected && !first)
@@ -930,6 +958,10 @@ function mount(root, api) {
 	function cleanup() {
 		stopped = true;
 		clearTimeout(timer);
+		if (servicesTimer) {
+			clearInterval(servicesTimer);
+			servicesTimer = null;
+		}
 		observer.disconnect();
 		document.removeEventListener('visibilitychange', onVisibilityChange);
 		document.removeEventListener('keydown', onKeyDown);
@@ -1315,6 +1347,65 @@ function mount(root, api) {
 		};
 	}
 
+	function applyHomeWidgets() {
+		if (!ui)
+			return;
+		var any = false;
+		if (ui.mosdnsCard) {
+			ui.mosdnsCard.style.display = homeWidgets.mosdns ? '' : 'none';
+			any = any || homeWidgets.mosdns;
+		}
+		if (ui.openclashCard) {
+			ui.openclashCard.style.display = homeWidgets.openclash ? '' : 'none';
+			any = any || homeWidgets.openclash;
+		}
+		if (ui.latencyCard) {
+			ui.latencyCard.style.display = homeWidgets.latency ? '' : 'none';
+			any = any || homeWidgets.latency;
+		}
+		if (ui.servicesRow)
+			ui.servicesRow.style.display = any ? '' : 'none';
+	}
+
+	function renderServices(data) {
+		servicesData = data || {};
+		if (!ui)
+			return;
+		var m = servicesData.mosdns || {};
+		setText(ui.mosdnsStatus, m.available ? '运行中' : (m.enabled ? '未响应' : '未运行'));
+		ui.mosdnsStatus.className = 'mf-badge-sm ' + (m.available ? 'ok' : 'muted');
+		setText(ui.mosdnsTotal, m.total_queries != null ? m.total_queries : '—');
+		setText(ui.mosdnsQps, m.qps != null ? m.qps : '—');
+		setText(ui.mosdnsAvg, m.avg_latency_ms != null ? (m.avg_latency_ms + ' ms') : '—');
+		setText(ui.mosdnsBlocked, m.blocked_queries != null ? m.blocked_queries : '—');
+		setText(ui.mosdnsCache, m.cached_percentage != null ? (m.cached_percentage + '%') : '—');
+		setText(ui.mosdnsLatency, m.avg_latency_ms != null ? (m.avg_latency_ms + ' ms') : '—');
+		setText(ui.mosdnsSingle, m.avg_latency_ms != null ? (m.avg_latency_ms + ' ms') : '—');
+
+		var o = servicesData.openclash || {};
+		setText(ui.openclashStatus, o.available ? '运行中' : (o.enabled ? '未响应' : '已关闭'));
+		ui.openclashStatus.className = 'mf-badge-sm ' + (o.available ? 'ok' : 'muted');
+		setText(ui.openclashUp, o.available ? (formatBytes(o.upload) + '/s') : '—');
+		setText(ui.openclashDown, o.available ? (formatBytes(o.download) + '/s') : '—');
+		setText(ui.openclashUpTotal, o.available ? formatBytes(o.upload_total) : '—');
+		setText(ui.openclashDownTotal, o.available ? formatBytes(o.download_total) : '—');
+		setText(ui.openclashConns, o.available ? (o.connections || 0) : '—');
+
+		var l = o.latency || {};
+		setText(ui.latencyBaidu, l.baidu != null ? (l.baidu + ' ms') : '—');
+		setText(ui.latencyNetease, l.netease != null ? (l.netease + ' ms') : '—');
+		setText(ui.latencyGithub, l.github != null ? (l.github + ' ms') : '—');
+		setText(ui.latencyYoutube, l.youtube != null ? (l.youtube + ' ms') : '—');
+	}
+
+	function loadServices() {
+		if (!api.services)
+			return;
+		api.services().then(function(data) {
+			renderServices(data);
+		}).catch(function() {});
+	}
+
 	function createSettingsModal() {
 		var openState = false;
 		var saving = false;
@@ -1406,6 +1497,30 @@ function mount(root, api) {
 				el('span', '', '关闭网络向导（/admin/network_guide/pages/network）')
 			]),
 			sidebarState
+		]);
+		var widgetMosdns = document.createElement('input');
+		widgetMosdns.type = 'checkbox';
+		widgetMosdns.className = 'mf-set-checkbox';
+		var widgetOpenclash = document.createElement('input');
+		widgetOpenclash.type = 'checkbox';
+		widgetOpenclash.className = 'mf-set-checkbox';
+		var widgetLatency = document.createElement('input');
+		widgetLatency.type = 'checkbox';
+		widgetLatency.className = 'mf-set-checkbox';
+		var widgetField = add(el('div', 'mf-set-field'), [
+			el('label', 'mf-set-label', '首页服务卡片'),
+			add(el('label', 'mf-set-check-row mf-set-sidebar-row'), [
+				widgetMosdns,
+				el('span', '', 'MosDNS 统计')
+			]),
+			add(el('label', 'mf-set-check-row mf-set-sidebar-row'), [
+				widgetOpenclash,
+				el('span', '', 'OpenClash 统计')
+			]),
+			add(el('label', 'mf-set-check-row mf-set-sidebar-row'), [
+				widgetLatency,
+				el('span', '', '连通性测试')
+			])
 		]);
 
 		var updCheck = document.createElement('input');
@@ -1582,6 +1697,7 @@ function mount(root, api) {
 			makeField('监控上联接口', [wanSelect, wanCustomInput, wanHint]),
 			makeField('导航栏位置', [navSelect]),
 			sidebarField,
+			widgetField,
 			makeField('温度显示方式', [tempSelect]),
 			makeField('自定义品牌标题', [brandInput]),
 			makeField('登录页壁纸模式', [wpSelect]),
@@ -1779,10 +1895,27 @@ function mount(root, api) {
 			return hidden;
 		}
 
+		function syncHomeWidgets() {
+			homeWidgets.mosdns = !!widgetMosdns.checked;
+			homeWidgets.openclash = !!widgetOpenclash.checked;
+			homeWidgets.latency = !!widgetLatency.checked;
+			try {
+				localStorage.setItem('maofan.homepageWidgets', JSON.stringify(homeWidgets));
+			} catch (e) {}
+			applyHomeWidgets();
+		}
+
+		widgetMosdns.onchange = syncHomeWidgets;
+		widgetOpenclash.onchange = syncHomeWidgets;
+		widgetLatency.onchange = syncHomeWidgets;
+
 		function populateForm(st) {
 			populateWanOptions(st.wan || 'auto', st.interfaces || []);
 			navSelect.value = st.nav_layout === 'top' ? 'top' : 'side';
 			populateSidebarOptions(st);
+			widgetMosdns.checked = homeWidgets.mosdns;
+			widgetOpenclash.checked = homeWidgets.openclash;
+			widgetLatency.checked = homeWidgets.latency;
 			tempSelect.value = st.temp_layout === 'stack' ? 'stack' : 'grid';
 			brandInput.value = st.brand_title || '';
 			var wm = st.wallpaper_mode || 'bing';
@@ -1863,6 +1996,7 @@ function mount(root, api) {
 				setMsg('已保存并生效' + (res.restarted ? '，正在重新采集上联数据…' : ''), false);
 				if (res.settings)
 					applySettings(res.settings);
+				syncHomeWidgets();
 				selectedWanName = null;
 				needHistory = true;
 				samples = [];
@@ -2023,7 +2157,13 @@ function mount(root, api) {
 					updateView(latest);
 			}
 		}, 'mf-btn mf-primary mf-reboot-btn', 'reboot');
-		var top = add(el('div', 'mf-top'), [topLeft, rebootBtn]);
+		var homeEditBtn = button('编辑首页', function() {
+			try {
+				window.dispatchEvent(new CustomEvent('maofan-open-settings'));
+			} catch (e) {}
+		}, 'mf-btn mf-btn-xs', 'settings');
+		var topActions = add(el('div', 'mf-top-actions'), [homeEditBtn, rebootBtn]);
+		var top = add(el('div', 'mf-top'), [topLeft, topActions]);
 
 		// Status banner
 		var statusDot = el('span', 'mf-pulse-dot');
@@ -2465,7 +2605,79 @@ function mount(root, api) {
 			rightBottomCol
 		]);
 
-		add(root, [top, statusEl, errorEl, metrics, rowMid, rowBottom, portsCard]);
+		function serviceMetric(label) {
+			var val = el('strong', 'mf-service-val', '—');
+			return {
+				item: add(el('div', 'mf-service-item'), [
+					el('span', 'mf-service-label', label),
+					val
+				]),
+				val: val
+			};
+		}
+
+		var mosdnsStatus = el('span', 'mf-badge-sm muted', '未运行');
+		var mosdnsTotal = serviceMetric('查询总数');
+		var mosdnsQps = serviceMetric('实时 QPS');
+		var mosdnsAvg = serviceMetric('平均处理');
+		var mosdnsBlocked = serviceMetric('拦截总数');
+		var mosdnsCache = serviceMetric('缓存命中');
+		var mosdnsLatency = serviceMetric('平均延迟');
+		var mosdnsSingle = serviceMetric('单次查询');
+		var mosdnsCard = el('section', 'mf-card mf-service-card');
+		add(mosdnsCard, [
+			cardHeader('globe', 'MosDNS', '', mosdnsStatus),
+			add(el('div', 'mf-service-grid'), [
+				mosdnsTotal.item,
+				mosdnsQps.item,
+				mosdnsAvg.item,
+				mosdnsBlocked.item,
+				mosdnsCache.item,
+				mosdnsLatency.item,
+				mosdnsSingle.item
+			])
+		]);
+
+		var openclashStatus = el('span', 'mf-badge-sm muted', '已关闭');
+		var openclashUp = serviceMetric('上传速度');
+		var openclashDown = serviceMetric('下载速度');
+		var openclashUpTotal = serviceMetric('上传总量');
+		var openclashDownTotal = serviceMetric('下载总量');
+		var openclashConns = serviceMetric('连接数');
+		var openclashCard = el('section', 'mf-card mf-service-card');
+		add(openclashCard, [
+			cardHeader('link', 'OpenClash', '', openclashStatus),
+			add(el('div', 'mf-service-grid'), [
+				openclashUp.item,
+				openclashDown.item,
+				openclashUpTotal.item,
+				openclashDownTotal.item,
+				openclashConns.item
+			])
+		]);
+
+		var latencyBaidu = serviceMetric('百度搜索');
+		var latencyNetease = serviceMetric('网易云音乐');
+		var latencyGithub = serviceMetric('GitHub');
+		var latencyYoutube = serviceMetric('YouTube');
+		var latencyCard = el('section', 'mf-card mf-service-card');
+		add(latencyCard, [
+			cardHeader('globe', '连通性测试', ''),
+			add(el('div', 'mf-service-grid'), [
+				latencyBaidu.item,
+				latencyNetease.item,
+				latencyGithub.item,
+				latencyYoutube.item
+			])
+		]);
+
+		var servicesRow = add(el('div', 'mf-row-services'), [
+			mosdnsCard,
+			openclashCard,
+			latencyCard
+		]);
+
+		add(root, [top, statusEl, errorEl, metrics, rowMid, rowBottom, servicesRow, portsCard]);
 
 		var overlayHelpers = {
 			icon: icon,
@@ -2573,8 +2785,33 @@ function mount(root, api) {
 			featuresWrap: featuresWrap,
 			wifiCard: wifiCard,
 			wifiListEl: wifiListEl,
-			quickCard: quickCard
+			quickCard: quickCard,
+			servicesRow: servicesRow,
+			mosdnsCard: mosdnsCard,
+			mosdnsStatus: mosdnsStatus,
+			mosdnsTotal: mosdnsTotal.val,
+			mosdnsQps: mosdnsQps.val,
+			mosdnsAvg: mosdnsAvg.val,
+			mosdnsBlocked: mosdnsBlocked.val,
+			mosdnsCache: mosdnsCache.val,
+			mosdnsLatency: mosdnsLatency.val,
+			mosdnsSingle: mosdnsSingle.val,
+			openclashCard: openclashCard,
+			openclashStatus: openclashStatus,
+			openclashUp: openclashUp.val,
+			openclashDown: openclashDown.val,
+			openclashUpTotal: openclashUpTotal.val,
+			openclashDownTotal: openclashDownTotal.val,
+			openclashConns: openclashConns.val,
+			latencyCard: latencyCard,
+			latencyBaidu: latencyBaidu.val,
+			latencyNetease: latencyNetease.val,
+			latencyGithub: latencyGithub.val,
+			latencyYoutube: latencyYoutube.val
 		};
+		applyHomeWidgets();
+		if (servicesData)
+			renderServices(servicesData);
 		return ui;
 	}
 

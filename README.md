@@ -52,7 +52,7 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/huladabang/luci-theme-maof
 curl -fsSL https://mao.fan/openwrt/theme/install.sh | sh -s -- --no-enable
 
 # 安装指定版本
-curl -fsSL https://mao.fan/openwrt/theme/install.sh | sh -s -- --version 1.3.5
+curl -fsSL https://mao.fan/openwrt/theme/install.sh | sh -s -- --version 1.3.6
 
 # 指定自定义 GitHub 镜像前缀（可选，默认优先走 mao.fan 官方 CDN，失败自动回退 GitHub 直连）
 MIRROR="https://your-mirror.example.com/" sh -c "$(curl -fsSL https://mao.fan/openwrt/theme/install.sh)"
@@ -86,10 +86,10 @@ iStoreOS 24.10 及更早版本使用 `opkg`，25.12 及更新版本使用 `apk`�
 
 ```sh
 # iStoreOS 24.10 / OpenWrt 24.10 及更早（opkg）
-opkg install maofan-istoreos_1.3.5-r1_all.ipk
+opkg install maofan-istoreos_1.3.6-r1_all.ipk
 
 # iStoreOS 25.12+（apk）或不确定版本：自动检测包管理器
-sh maofan-istoreos-auto_1.3.5-r1.run
+sh maofan-istoreos-auto_1.3.6-r1.run
 ```
 
 全合一包已包含主题、仪表盘、采集器、rpcd 接口，以及 `amd64 / 386 / arm64 / armv7 / mips / mipsel / riscv64` 七种架构的静态 `maofan-stun` 二进制。安装后会自动切换到 MaoFan 主题并启动采集器。
@@ -138,6 +138,7 @@ python3 tests/check_packages.py
   - 纯矢量字标与猫咪角标，自动读取系统发行版名称，也支持 UCI 自定义 `brand_title`。
 
 - **家庭网络仪表盘（`luci-app-maofan`）**
+  - **首页服务卡片**：MosDNS 查询总数 / 实时 QPS / 平均处理 / 拦截 / 缓存命中 / 延迟，OpenClash 上传下载速度与总量 / 连接数，以及百度、网易云音乐、GitHub、YouTube 连通性延迟；设置弹窗「首页服务卡片」可编辑显示/隐藏。
   - **实时 KPI**：下载（暖橙）/ 上传（青蓝）实时速率、连接数进度条（点击打开**实时连接监控弹窗**，支持**零依赖 SVG 实时连接流向关系图**与**连接列表**双模式切换、内嵌方向流光、点击聚焦钻取、按终端聚合及协议/状态筛选）、**RFC 5780 双 Socket 精准 STUN NAT 探测**（内置极简纯 C 静态 `maofan-stun`，支持穿透 Fake-IP、公网直连 / NAT1~NAT4 彩色分级与一键跳转 `mao.fan/mynat`）。
   - **流量趋势与上网信息**：支持 **15 分钟实时曲线 / 今日 24 小时 / 近 7 天平滑曲线** 原地切换；上网信息展示 PPPoE/DHCP 分色状态、WAN/公网 IPv4、默认网关、ICMP 网关延迟胶囊、独立 DNS 胶囊与 **WAN 公网 IPv6 地址/PD 前缀（点击一键复制）**，自动隐藏未插入硬件的热插拔备份 USB WAN。
   - **旁路由自动适配**：设备没有 WAN 连接（单臂/旁路由）时自动回退到 `lan` 上联，实时速率、连接数、上网信息、网关延迟与 NAT 检测全部按 LAN 口展示，不再误报「WAN 未连接」。

@@ -3398,6 +3398,73 @@ html[data-darkmode="true"] .mf-cg-tooltip {
 	margin-bottom: 16px;
 }
 
+.mf-top-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex: none;
+}
+
+.mf-row-services {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 16px;
+	margin-bottom: 16px;
+}
+
+.mf-service-card {
+	padding: 14px 16px;
+}
+
+.mf-service-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+	margin-top: 10px;
+}
+
+.mf-service-item {
+	min-width: 0;
+	padding: 8px 10px;
+	border-radius: 10px;
+	border: 1px solid var(--mf-border);
+	background: var(--mf-card-subtle);
+}
+
+.mf-service-label {
+	display: block;
+	margin-bottom: 2px;
+	font-size: 11px;
+	color: var(--mf-muted);
+}
+
+.mf-service-val {
+	display: block;
+	font-size: 16px;
+	font-weight: 700;
+	color: var(--mf-ink);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+@media (max-width: 1200px) {
+	.mf-row-services {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 800px) {
+	.mf-row-services {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.mf-top-actions {
+		flex-wrap: wrap;
+		justify-content: flex-end;
+	}
+}
+
 .mf-equal-card {
 	display: flex;
 	flex-direction: column;

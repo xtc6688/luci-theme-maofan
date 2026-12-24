@@ -11,6 +11,12 @@ var snapshot = rpc.declare({
 	expect: {}
 });
 
+var services = rpc.declare({
+	object: 'maofan',
+	method: 'services',
+	expect: {}
+});
+
 var connections = rpc.declare({
 	object: 'maofan',
 	method: 'connections',
@@ -120,6 +126,9 @@ return view.extend({
 	render: function(menuTree) {
 		var root = E('div', { 'id': 'maofan-root' });
 		dashboard.mount(root, {
+			services: function() {
+				return services();
+			},
 			snapshot: function(includeHistory) {
 				return snapshot(!!includeHistory);
 			},
