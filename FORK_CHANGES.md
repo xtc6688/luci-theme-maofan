@@ -1,6 +1,6 @@
 # MaoFan 本地 Fork 改动说明
 
-上游基线：`huladabang/luci-theme-maofan` `main`，提交 `b462e42bf99ee4f79a8592eab0c0f06af734decb`（v1.3.2）。
+上游基线：`huladabang/luci-theme-maofan` v1.3.3（原基线为 v1.3.2 `b462e42bf99ee4f79a8592eab0c0f06af734decb`，已合并 v1.3.3 的 `collector.uc` 与 `snapshot.uc` 更新）。
 
 本工作副本版本号提升为 `1.3.6`，包含以下改动。
 
