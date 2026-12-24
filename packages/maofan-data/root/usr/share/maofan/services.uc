@@ -69,8 +69,6 @@ function openclash_api() {
 	if (!enabled)
 		return null;
 	let secret = trim('' + (cfg.get('maofan', 'main', 'openclash_secret') ?? ''));
-	if (!length(secret))
-		return null;
 	let port = trim('' + (cfg.get('openclash', 'config', 'cn_port') ?? '9090'));
 	if (!length(port))
 		port = '9090';
