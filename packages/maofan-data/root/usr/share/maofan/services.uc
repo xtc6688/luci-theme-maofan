@@ -174,12 +174,43 @@ function openclash_stats() {
 	return result;
 }
 
+function openclash_connections() {
+	let cfg = cursor();
+	let enabled = (cfg.get('openclash', 'config', 'enable') ?? '0') == '1';
+	let port = trim('' + (cfg.get('openclash', 'config', 'cn_port') ?? '9090'));
+	if (!length(port))
+		port = '9090';
+	let result = {
+		enabled,
+		available: false,
+		upload_total: 0,
+		download_total: 0,
+		connections: []
+	};
+	if (!enabled)
+		return result;
+
+	let raw = http_json('http://127.0.0.1:' + port + '/connections', 2, 1048576);
+	if (!raw)
+		return result;
+	result.available = true;
+	result.upload_total = num(raw.uploadTotal);
+	result.download_total = num(raw.downloadTotal);
+	result.connections = raw.connections ?? [];
+	return result;
+}
+
 function collect() {
 	return {
 		generated: time(),
 		mosdns: mosdns_stats(),
 		openclash: openclash_stats()
 	};
+}
+
+if (ARGV[0] == 'connections') {
+	print(openclash_connections(), '\n');
+	exit(0);
 }
 
 if (ARGV[0] == 'refresh') {

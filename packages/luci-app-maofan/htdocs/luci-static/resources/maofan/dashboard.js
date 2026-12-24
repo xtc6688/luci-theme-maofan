@@ -877,6 +877,7 @@ function mount(root, api) {
 	var allDeviceList = [];
 	var selectedMac = null;
 	var connModal = null;
+	var openclashModal = null;
 	var deviceDrawer = null;
 	var updateChecked = false;
 	var updateModal = null;
@@ -923,6 +924,8 @@ function mount(root, api) {
 			closeSortMenu();
 			if (settingsModal && settingsModal.isOpen())
 				(settingsModal.handleEscape ? settingsModal.handleEscape() : settingsModal.close());
+			else if (openclashModal && openclashModal.isOpen())
+				openclashModal.close();
 			else if (updateModal && updateModal.isOpen())
 				updateModal.close();
 			else if (connModal && connModal.isOpen())
@@ -965,6 +968,8 @@ function mount(root, api) {
 		window.removeEventListener('maofan-open-settings', onOpenSettingsEvent);
 		if (settingsModal)
 			settingsModal.close();
+		if (openclashModal)
+			openclashModal.close();
 		if (updateModal)
 			updateModal.close();
 		if (connModal && connModal.destroy)
@@ -1400,6 +1405,206 @@ function mount(root, api) {
 		api.services().then(function(data) {
 			renderServices(data);
 		}).catch(function() {});
+	}
+
+	function createOpenclashModal() {
+		var openState = false;
+		var pollTimer = null;
+		var upSamples = [];
+		var downSamples = [];
+		var backdrop = el('div', 'mf-overlay-backdrop mf-modal-backdrop');
+		backdrop.style.display = 'none';
+		var modal = el('div', 'mf-modal mf-cm-modal mf-oc-modal');
+		modal.setAttribute('role', 'dialog');
+		modal.setAttribute('aria-modal', 'true');
+		modal.setAttribute('aria-label', 'OpenClash 连接明细');
+
+		var totalPill = el('span', 'mf-pill-muted', '共 — 条');
+		var closeBtn = el('button', 'mf-icon-btn');
+		closeBtn.type = 'button';
+		closeBtn.setAttribute('aria-label', '关闭');
+		closeBtn.appendChild(icon('close', 'mf-ico'));
+		var head = add(el('div', 'mf-modal-head'), [
+			add(el('div', 'mf-modal-title-wrap'), [
+				icon('link', 'mf-card-ico'),
+				el('h3', '', 'OpenClash 连接明细'),
+				totalPill
+			]),
+			closeBtn
+		]);
+
+		function makeSummary(label) {
+			var val = el('div', 'mf-cm-val', '—');
+			var sub = el('div', 'mf-cm-sub', '');
+			return { box: add(el('div', 'mf-cm-box'), [el('div', 'mf-cm-label', label), val, sub]), val: val, sub: sub };
+		}
+		var connBox = makeSummary('连接数');
+		var upBox = makeSummary('上传速度');
+		var downBox = makeSummary('下载速度');
+		var upTotalBox = makeSummary('上传总量');
+		var downTotalBox = makeSummary('下载总量');
+		var summary = add(el('div', 'mf-cm-summary mf-oc-summary'), [
+			connBox.box, upBox.box, downBox.box, upTotalBox.box, downTotalBox.box
+		]);
+
+		var chartWrap = el('div', 'mf-oc-chart');
+		var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+		svg.setAttribute('viewBox', '0 0 600 150');
+		svg.setAttribute('preserveAspectRatio', 'none');
+		svg.classList.add('mf-oc-svg');
+		chartWrap.appendChild(svg);
+		var legend = add(el('div', 'mf-oc-legend'), [
+			add(el('span', 'mf-legend-chip'), [el('i', 'mf-line-mark up'), document.createTextNode('上传')]),
+			add(el('span', 'mf-legend-chip'), [el('i', 'mf-line-mark down'), document.createTextNode('下载')])
+		]);
+
+		var table = el('div', 'mf-oc-table');
+		var body = add(el('div', 'mf-cm-body mf-oc-body'), [summary, legend, chartWrap, table]);
+		add(modal, [head, body]);
+		backdrop.appendChild(modal);
+		root.appendChild(backdrop);
+
+		function drawChart() {
+			svg.replaceChildren();
+			var w = 600, h = 150, pad = 6;
+			var max = 1;
+			upSamples.concat(downSamples).forEach(function(v) { if (v > max) max = v; });
+			for (var i = 0; i <= 3; i++) {
+				var y = pad + (i / 3) * (h - pad * 2);
+				var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+				line.setAttribute('x1', '0');
+				line.setAttribute('x2', String(w));
+				line.setAttribute('y1', y.toFixed(1));
+				line.setAttribute('y2', y.toFixed(1));
+				line.setAttribute('stroke', 'var(--mf-border)');
+				line.setAttribute('stroke-width', '1');
+				svg.appendChild(line);
+			}
+			function points(arr) {
+				if (!arr.length)
+					return '';
+				return arr.map(function(v, i) {
+					var x = arr.length <= 1 ? 0 : (i / (arr.length - 1)) * w;
+					var y = h - pad - (v / max) * (h - pad * 2);
+					return x.toFixed(1) + ',' + y.toFixed(1);
+				}).join(' ');
+			}
+			var upLine = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+			upLine.setAttribute('fill', 'none');
+			upLine.setAttribute('stroke', 'var(--mf-up)');
+			upLine.setAttribute('stroke-width', '2');
+			upLine.setAttribute('points', points(upSamples));
+			svg.appendChild(upLine);
+			var downLine = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+			downLine.setAttribute('fill', 'none');
+			downLine.setAttribute('stroke', 'var(--mf-down)');
+			downLine.setAttribute('stroke-width', '2');
+			downLine.setAttribute('points', points(downSamples));
+			svg.appendChild(downLine);
+		}
+
+		function renderTable(data) {
+			table.replaceChildren();
+			if (!data.available) {
+				table.appendChild(el('div', 'mf-oc-empty', 'OpenClash 未运行'));
+				return;
+			}
+			var list = data.connections || [];
+			if (!list.length) {
+				table.appendChild(el('div', 'mf-oc-empty', '当前没有活动连接'));
+				return;
+			}
+			var headRow = add(el('div', 'mf-oc-tr mf-oc-head'), [
+				el('span', 'mf-oc-td mf-oc-host', '主机'),
+				el('span', 'mf-oc-td', '目标'),
+				el('span', 'mf-oc-td mf-num', '上传'),
+				el('span', 'mf-oc-td mf-num', '下载'),
+				el('span', 'mf-oc-td', '链路'),
+				el('span', 'mf-oc-td', '规则')
+			]);
+			table.appendChild(headRow);
+			list.slice(0, 60).forEach(function(c) {
+				var meta = c.metadata || {};
+				var host = meta.host || meta.destinationIP || '—';
+				var dest = (meta.destinationIP || '—') + (meta.destinationPort ? ':' + meta.destinationPort : '');
+				var chain = (c.chains || []).join(' / ') || '—';
+				var rule = c.rule ? (c.rule + (c.payload ? ' · ' + c.payload : '')) : '—';
+				table.appendChild(add(el('div', 'mf-oc-tr'), [
+					el('span', 'mf-oc-td mf-oc-host', host),
+					el('span', 'mf-oc-td', dest),
+					el('span', 'mf-oc-td mf-num', formatBytes(c.upload)),
+					el('span', 'mf-oc-td mf-num', formatBytes(c.download)),
+					el('span', 'mf-oc-td', chain),
+					el('span', 'mf-oc-td', rule)
+				]));
+			});
+			if (list.length > 60)
+				table.appendChild(el('div', 'mf-oc-empty', '仅显示前 60 条，共 ' + list.length + ' 条'));
+		}
+
+		function fetchData() {
+			Promise.all([api.openclashConnections(), api.services()]).then(function(results) {
+				if (!openState)
+					return;
+				var data = results[0] || {};
+				var services = results[1] || {};
+				var o = services.openclash || {};
+				var count = (data.connections || []).length;
+				setText(totalPill, '共 ' + count + ' 条');
+				setText(connBox.val, count);
+				setText(upBox.val, o.available ? (formatBytes(o.upload) + '/s') : '—');
+				setText(downBox.val, o.available ? (formatBytes(o.download) + '/s') : '—');
+				setText(upTotalBox.val, data.available ? formatBytes(data.upload_total) : '—');
+				setText(downTotalBox.val, data.available ? formatBytes(data.download_total) : '—');
+				upSamples.push(o.upload || 0);
+				downSamples.push(o.download || 0);
+				if (upSamples.length > 30) {
+					upSamples.shift();
+					downSamples.shift();
+				}
+				drawChart();
+				renderTable(data);
+			}).catch(function() {});
+		}
+
+		function open() {
+			if (openState)
+				return;
+			openState = true;
+			backdrop.style.display = 'flex';
+			requestAnimationFrame(function() { backdrop.classList.add('is-open'); });
+			fetchData();
+			if (!pollTimer)
+				pollTimer = setInterval(fetchData, 3000);
+		}
+
+		function close() {
+			if (!openState)
+				return;
+			openState = false;
+			if (pollTimer) {
+				clearInterval(pollTimer);
+				pollTimer = null;
+			}
+			backdrop.classList.remove('is-open');
+			setTimeout(function() {
+				if (!openState)
+					backdrop.style.display = 'none';
+			}, 180);
+		}
+
+		closeBtn.onclick = close;
+		backdrop.onclick = function(ev) {
+			if (ev.target === backdrop)
+				close();
+		};
+		drawChart();
+
+		return {
+			open: open,
+			close: close,
+			isOpen: function() { return openState; }
+		};
 	}
 
 	function createSettingsModal() {
@@ -2634,6 +2839,13 @@ function mount(root, api) {
 		var openclashUpTotal = serviceMetric('上传总量');
 		var openclashDownTotal = serviceMetric('下载总量');
 		var openclashConns = serviceMetric('连接数');
+		var openclashDetail = el('button', 'mf-service-link', '查看明细 ›');
+		openclashDetail.type = 'button';
+		openclashDetail.onclick = function() {
+			if (openclashModal)
+				openclashModal.open();
+		};
+		openclashConns.item.appendChild(openclashDetail);
 		var openclashCard = el('section', 'mf-card mf-service-card');
 		add(openclashCard, [
 			cardHeader('link', 'OpenClash', '', openclashStatus),
@@ -2675,6 +2887,7 @@ function mount(root, api) {
 		};
 		updateModal = createUpdateModal();
 		settingsModal = createSettingsModal();
+		openclashModal = createOpenclashModal();
 		connModal = overlays.createConnectionsModal(root, api, overlayHelpers);
 		deviceDrawer = overlays.createDeviceDrawer(root, api, overlayHelpers, {
 			onViewConnections: function(target) {

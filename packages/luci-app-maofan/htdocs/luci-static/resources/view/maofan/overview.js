@@ -17,6 +17,12 @@ var services = rpc.declare({
 	expect: {}
 });
 
+var openclashConnections = rpc.declare({
+	object: 'maofan',
+	method: 'openclash_connections',
+	expect: {}
+});
+
 var connections = rpc.declare({
 	object: 'maofan',
 	method: 'connections',
@@ -128,6 +134,9 @@ return view.extend({
 		dashboard.mount(root, {
 			services: function() {
 				return services();
+			},
+			openclashConnections: function() {
+				return openclashConnections();
 			},
 			snapshot: function(includeHistory) {
 				return snapshot(!!includeHistory);
