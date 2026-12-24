@@ -3398,32 +3398,35 @@ html[data-darkmode="true"] .mf-cg-tooltip {
 	margin-bottom: 16px;
 }
 
-.mf-top-actions {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	flex: none;
-}
-
 .mf-row-services {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 16px;
+	align-items: stretch;
+	margin-top: 16px;
 	margin-bottom: 16px;
 }
 
 .mf-service-card {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
 	padding: 14px 16px;
 }
 
 .mf-service-grid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-auto-rows: 1fr;
 	gap: 8px;
+	flex: 1;
 	margin-top: 10px;
 }
 
 .mf-service-item {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
 	min-width: 0;
 	padding: 8px 10px;
 	border-radius: 10px;
@@ -3458,10 +3461,6 @@ html[data-darkmode="true"] .mf-cg-tooltip {
 @media (max-width: 800px) {
 	.mf-row-services {
 		grid-template-columns: minmax(0, 1fr);
-	}
-	.mf-top-actions {
-		flex-wrap: wrap;
-		justify-content: flex-end;
 	}
 }
 

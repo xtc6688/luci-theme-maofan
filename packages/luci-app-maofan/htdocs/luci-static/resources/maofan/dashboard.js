@@ -900,10 +900,6 @@ function mount(root, api) {
 	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-1';
 	document.head.appendChild(css);
 	root.classList.add('mf-dashboard');
-	loadServices();
-	if (servicesTimer)
-		clearInterval(servicesTimer);
-	servicesTimer = setInterval(loadServices, 6000);
 
 	var observer = new MutationObserver(function() {
 		if (!root.isConnected && !first)
@@ -2157,13 +2153,7 @@ function mount(root, api) {
 					updateView(latest);
 			}
 		}, 'mf-btn mf-primary mf-reboot-btn', 'reboot');
-		var homeEditBtn = button('编辑首页', function() {
-			try {
-				window.dispatchEvent(new CustomEvent('maofan-open-settings'));
-			} catch (e) {}
-		}, 'mf-btn mf-btn-xs', 'settings');
-		var topActions = add(el('div', 'mf-top-actions'), [homeEditBtn, rebootBtn]);
-		var top = add(el('div', 'mf-top'), [topLeft, topActions]);
+		var top = add(el('div', 'mf-top'), [topLeft, rebootBtn]);
 
 		// Status banner
 		var statusDot = el('span', 'mf-pulse-dot');
@@ -3770,6 +3760,10 @@ function mount(root, api) {
 					settingsModal.open();
 			}
 			first = false;
+			if (!servicesTimer) {
+				loadServices();
+				servicesTimer = setInterval(loadServices, 15000);
+			}
 		} catch (e) {
 			if (myEpoch !== settingsEpoch)
 				return;

@@ -2,6 +2,9 @@
 import * as fs from 'fs';
 import { cursor } from 'uci';
 
+const CACHE = '/tmp/maofan-services.json';
+const CACHE_TTL = 10;
+
 function read_all(p, max_bytes) {
 	let out = '';
 	let remaining = max_bytes;
@@ -39,6 +42,24 @@ function http_json(url, timeout, max_bytes) {
 function num(value) {
 	let n = +(value ?? 0);
 	return (n == n) ? n : 0;
+}
+
+function read_cache() {
+	let raw = fs.readfile(CACHE);
+	if (!raw || !length(trim(raw)))
+		return null;
+	try {
+		let obj = json(raw);
+		return (obj && obj.generated != null) ? obj : null;
+	} catch (e) {
+		return null;
+	}
+}
+
+function write_cache(obj) {
+	let tmp = CACHE + '.new';
+	if (fs.writefile(tmp, sprintf('%J', obj)))
+		fs.rename(tmp, CACHE);
 }
 
 function mosdns_stats() {
@@ -101,12 +122,12 @@ function openclash_stats() {
 		return result;
 
 	let base = 'http://127.0.0.1:' + port;
-	let version = http_json(base + '/version', 2);
+	let version = http_json(base + '/version', 1);
 	if (!version)
 		return result;
 	result.available = true;
 
-	let conn = http_json(base + '/connections', 2);
+	let conn = http_json(base + '/connections', 1);
 	if (conn) {
 		result.connections = length(conn.connections ?? []);
 		result.upload_total = num(conn.uploadTotal);
@@ -127,22 +148,55 @@ function openclash_stats() {
 		} catch (e) {}
 	}
 
-	let tests = {
-		baidu: 'https://www.baidu.com',
-		netease: 'https://music.163.com',
-		github: 'https://github.com',
-		youtube: 'https://www.youtube.com'
-	};
-	for (let name in tests) {
-		let url = base + '/proxies/PROXY/delay?url=' + tests[name] + '&timeout=5000';
-		let delay = http_json(url, 6);
-		result.latency[name] = (delay && delay.delay != null) ? num(delay.delay) : null;
+	let pBaidu = fs.popen("curl -s -m 2 '" + base + "/proxies/PROXY/delay?url=https://www.baidu.com&timeout=2000' 2>/dev/null", 'r');
+	let pNetease = fs.popen("curl -s -m 2 '" + base + "/proxies/PROXY/delay?url=https://music.163.com&timeout=2000' 2>/dev/null", 'r');
+	let pGithub = fs.popen("curl -s -m 2 '" + base + "/proxies/PROXY/delay?url=https://github.com&timeout=2000' 2>/dev/null", 'r');
+	let pYoutube = fs.popen("curl -s -m 2 '" + base + "/proxies/PROXY/delay?url=https://www.youtube.com&timeout=2000' 2>/dev/null", 'r');
+
+	function read_delay(p) {
+		if (!p)
+			return null;
+		let out = read_all(p, 4096);
+		p.close();
+		try {
+			let delay = json(out);
+			return (delay && delay.delay != null) ? num(delay.delay) : null;
+		} catch (e) {
+			return null;
+		}
 	}
+
+	result.latency.baidu = read_delay(pBaidu);
+	result.latency.netease = read_delay(pNetease);
+	result.latency.github = read_delay(pGithub);
+	result.latency.youtube = read_delay(pYoutube);
 
 	return result;
 }
 
-print({
-	mosdns: mosdns_stats(),
-	openclash: openclash_stats()
-}, '\n');
+function collect() {
+	return {
+		generated: time(),
+		mosdns: mosdns_stats(),
+		openclash: openclash_stats()
+	};
+}
+
+if (ARGV[0] == 'refresh') {
+	write_cache(collect());
+	exit(0);
+}
+
+let cached = read_cache();
+if (!cached) {
+	cached = collect();
+	write_cache(cached);
+	print(cached, '\n');
+	exit(0);
+}
+
+if (time() - num(cached.generated) > CACHE_TTL) {
+	system('/bin/sh -c \'ucode /usr/share/maofan/services.uc refresh >/dev/null 2>&1 &\'');
+}
+
+print(cached, '\n');
