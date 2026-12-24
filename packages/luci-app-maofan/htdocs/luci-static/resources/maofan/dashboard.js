@@ -1387,7 +1387,7 @@ function mount(root, api) {
 		setText(ui.openclashStatus, o.available ? '运行中' : (o.enabled ? '未响应' : '已关闭'));
 		ui.openclashStatus.className = 'mf-badge-sm ' + (o.available ? 'ok' : (o.enabled ? 'warn' : 'muted'));
 		if (ui.openclashHint) {
-			var hint = (!o.available && o.enabled) ? '未响应：请在设置 → OpenClash API 密码 中填写 9090 的 Secret' : '';
+			var hint = (!o.available && o.enabled) ? '未响应：请在设置 → OpenClash API 密码 中填写 OpenClash 管理页面登录密钥' : '';
 			setText(ui.openclashHint, hint);
 			ui.openclashHint.style.display = hint ? '' : 'none';
 		}
@@ -2069,7 +2069,7 @@ function mount(root, api) {
 		openclashSecret.type = 'password';
 		openclashSecret.autocomplete = 'off';
 		openclashSecret.placeholder = '留空自动从 OpenClash 配置读取';
-		var openclashSecretHint = el('p', 'mf-set-hint', 'OpenClash 控制面板（9090）的 Secret；留空会自动尝试读取配置。');
+		var openclashSecretHint = el('p', 'mf-set-hint', 'OpenClash 管理页面登录密钥（9090）；留空时卡片显示未响应。');
 
 		var updCheck = document.createElement('input');
 		updCheck.type = 'checkbox';
