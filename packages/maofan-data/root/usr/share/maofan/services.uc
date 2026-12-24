@@ -194,10 +194,19 @@ function openclash_stats() {
 		} catch (e) {}
 	}
 
-	let pBaidu = fs.popen("curl -s -m 2" + auth + " '" + base + "/proxies/PROXY/delay?url=https://www.baidu.com&timeout=2000' 2>/dev/null", 'r');
-	let pNetease = fs.popen("curl -s -m 2" + auth + " '" + base + "/proxies/PROXY/delay?url=https://music.163.com&timeout=2000' 2>/dev/null", 'r');
-	let pGithub = fs.popen("curl -s -m 2" + auth + " '" + base + "/proxies/PROXY/delay?url=https://github.com&timeout=2000' 2>/dev/null", 'r');
-	let pYoutube = fs.popen("curl -s -m 2" + auth + " '" + base + "/proxies/PROXY/delay?url=https://www.youtube.com&timeout=2000' 2>/dev/null", 'r');
+	let proxy_name = 'PROXY';
+	let proxies = http_json_auth(base + '/proxies', 1, 262144, secret);
+	if (proxies && proxies.proxies && !proxies.proxies.PROXY) {
+		if (proxies.proxies.GLOBAL)
+			proxy_name = 'GLOBAL';
+		else if (proxies.proxies.DIRECT)
+			proxy_name = 'DIRECT';
+	}
+	let delay_base = base + '/proxies/' + proxy_name + '/delay';
+	let pBaidu = fs.popen("curl -s -m 2" + auth + " '" + delay_base + "?url=https://www.baidu.com&timeout=2000' 2>/dev/null", 'r');
+	let pNetease = fs.popen("curl -s -m 2" + auth + " '" + delay_base + "?url=https://music.163.com&timeout=2000' 2>/dev/null", 'r');
+	let pGithub = fs.popen("curl -s -m 2" + auth + " '" + delay_base + "?url=https://github.com&timeout=2000' 2>/dev/null", 'r');
+	let pYoutube = fs.popen("curl -s -m 2" + auth + " '" + delay_base + "?url=https://www.youtube.com&timeout=2000' 2>/dev/null", 'r');
 
 	function read_delay(p) {
 		if (!p)
