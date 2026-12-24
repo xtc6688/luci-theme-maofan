@@ -186,6 +186,18 @@ trap cleanup EXIT INT TERM
 
 tail -n +"$PAYLOAD_LINE" "$SELF" | tar -xzf - -C "$TMP"
 
+# Remove stale iStore offline install records for MaoFan so the new install
+# generates a fresh record instead of showing the old 1.3.5 entry.
+if [ -d /usr/share/istore/run-records ]; then
+	echo "[*] 清理旧的 iStore 离线安装记录..."
+	for f in /usr/share/istore/run-records/*.txt; do
+		[ -f "$f" ] || continue
+		if grep -q '"file":"maofan-istoreos' "$f" 2>/dev/null; then
+			rm -f "$f"
+		fi
+	done
+fi
+
 if command -v opkg >/dev/null 2>&1; then
 	echo "[*] 检测到 opkg，安装 IPK..."
 	if ! opkg install "$TMP/package.ipk"; then
@@ -210,6 +222,24 @@ elif command -v apk >/dev/null 2>&1; then
 else
 	echo "maofan-istoreos: 未检测到 opkg/apk" >&2
 	exit 1
+fi
+
+# The apk file-copy install path does not update /lib/apk/db/installed, so
+# is-opkg dotrun cannot detect a package-list change and would not create an
+# offline-install record. Create the record explicitly for apk systems.
+if command -v apk >/dev/null 2>&1 && [ -d /usr/share/istore/run-records ]; then
+	TS=$(date +%s)
+	MD5=$(md5sum "$SELF" 2>/dev/null | awk '{print $1}')
+	[ -n "$MD5" ] || MD5="$TS"
+	ID="$TS-$MD5"
+	FILE=$(basename "$SELF")
+	REC="/usr/share/istore/run-records/$ID.txt"
+	if [ ! -f "$REC" ]; then
+		{
+			printf '{"id":"%s","ts":%s,"md5":"%s","file":"%s"}\n' "$ID" "$TS" "$MD5" "$FILE"
+			echo "maofan-istoreos"
+		} > "$REC"
+	fi
 fi
 
 echo "[*] 安装完成。请重新登录 LuCI。"
