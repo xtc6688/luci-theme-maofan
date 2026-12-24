@@ -1830,10 +1830,85 @@ function mount(root, api) {
 	var openclashGraphPrev = {};
 	var openclashGraphTime = 0;
 
-	function buildOpenclashGraph() {
+	function buildOpenclashGraph(params) {
+		params = params || {};
 		return Promise.all([api.openclashConnections(), api.services()]).then(function(results) {
 			var data = results[0] || {};
-			var conns = data.connections || [];
+			var allConns = data.connections || [];
+			var q = String(params.q || '').toLowerCase();
+			var conns = allConns.filter(function(c) {
+				var meta = c.metadata || {};
+				if (params.ip && meta.sourceIP !== params.ip)
+					return false;
+				if (params.proto && String(meta.network || '').toLowerCase() !== params.proto)
+					return false;
+				if (q) {
+					var chain = c.chains || [];
+					var hay = [meta.host, meta.remoteDestination, meta.destinationIP, chain.join(' ')].join(' ').toLowerCase();
+					if (hay.indexOf(q) < 0)
+						return false;
+				}
+				return true;
+			});
+			if (params.view === 'list') {
+				var entries = [];
+				var listTcp = 0, listUdp = 0;
+				var listDevices = {}, listTargets = {};
+				conns.forEach(function(c) {
+					var meta = c.metadata || {};
+					var proto = String(meta.network || 'tcp').toLowerCase();
+					var port = +(meta.destinationPort || 0);
+					var service = port === 443 ? 'HTTPS' : (port === 80 ? 'HTTP' : (port === 53 ? 'DNS' : proto.toUpperCase()));
+					var client = meta.sourceIP || '—';
+					var target = meta.remoteDestination || meta.destinationIP || meta.host || '—';
+					if (proto === 'udp') listUdp++; else listTcp++;
+					listDevices[client] = (listDevices[client] || 0) + 1;
+					listTargets[target] = (listTargets[target] || 0) + 1;
+					entries.push({
+						proto: proto,
+						state: 'ESTABLISHED',
+						state_group: 'established',
+						src_ip: client,
+						src_port: meta.sourcePort || '',
+						dst_ip: target,
+						dst_port: meta.destinationPort || '',
+						service: service,
+						device_name: client,
+						device_mac: '',
+						device_icon: 'wifi',
+						is_router: false,
+						is_client: true,
+						is_remote: false,
+						offload: 0,
+						timeout: 0,
+						bytes: (c.upload || 0) + (c.download || 0),
+						packets: 0
+					});
+				});
+				var listDevs = Object.keys(listDevices).map(function(ip) {
+					return { id: ip, name: ip, ip: ip, icon: 'wifi', count: listDevices[ip], is_router: false };
+				});
+				return {
+					summary: {
+						total: conns.length,
+						max: 0,
+						tcp: listTcp,
+						tcp_established: listTcp,
+						tcp_closing: 0,
+						udp: listUdp,
+						udp_assured: listUdp,
+						other: 0,
+						client_count: listDevs.length,
+						remote_count: Object.keys(listTargets).length
+					},
+					devices: listDevs,
+					devices_total: listDevs.length,
+					matched: conns.length,
+					limit: 200,
+					entries: entries,
+					graph: null
+				};
+			}
 			var now = Date.now();
 			var dt = openclashGraphTime ? Math.max(0.2, (now - openclashGraphTime) / 1000) : 0;
 			openclashGraphTime = now;

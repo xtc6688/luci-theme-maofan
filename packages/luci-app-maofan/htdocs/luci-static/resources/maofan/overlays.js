@@ -1874,7 +1874,7 @@ function createConnectionsModal(hostRoot, api, helpers, options) {
 		clearTimeout(timer);
 		var t0 = Date.now();
 		try {
-			var res = provider ? await provider() : (await api.connections({
+			var reqParams = {
 				ip: state.ip,
 				proto: state.proto === 'all' ? '' : state.proto,
 				state: state.status === 'all' ? '' : state.status,
@@ -1884,7 +1884,8 @@ function createConnectionsModal(hostRoot, api, helpers, options) {
 				scope: state.scope,
 				weight: state.weight,
 				view: viewMode
-			}));
+			};
+			var res = provider ? await provider(reqParams) : (await api.connections(reqParams));
 			if (isOpen && seq === requestSeq && res && res.summary) {
 				lastRes = res;
 				renderData(res);
