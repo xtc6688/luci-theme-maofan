@@ -1385,7 +1385,12 @@ function mount(root, api) {
 
 		var o = servicesData.openclash || {};
 		setText(ui.openclashStatus, o.available ? '运行中' : (o.enabled ? '未响应' : '已关闭'));
-		ui.openclashStatus.className = 'mf-badge-sm ' + (o.available ? 'ok' : 'muted');
+		ui.openclashStatus.className = 'mf-badge-sm ' + (o.available ? 'ok' : (o.enabled ? 'warn' : 'muted'));
+		if (ui.openclashHint) {
+			var hint = (!o.available && o.enabled) ? '未响应：请在设置 → OpenClash API 密码 中填写 9090 的 Secret' : '';
+			setText(ui.openclashHint, hint);
+			ui.openclashHint.style.display = hint ? '' : 'none';
+		}
 		setText(ui.openclashUp, o.available ? (formatBytes(o.upload) + '/s') : '—');
 		setText(ui.openclashDown, o.available ? (formatBytes(o.download) + '/s') : '—');
 		setText(ui.openclashUpTotal, o.available ? formatBytes(o.upload_total) : '—');
@@ -3179,6 +3184,7 @@ function mount(root, api) {
 		]);
 
 		var openclashStatus = el('span', 'mf-badge-sm muted', '已关闭');
+		var openclashHint = el('div', 'mf-service-hint', '');
 		var openclashUp = serviceMetric('上传速度');
 		var openclashDown = serviceMetric('下载速度');
 		var openclashUpTotal = serviceMetric('上传总量');
@@ -3195,6 +3201,7 @@ function mount(root, api) {
 		var openclashCard = el('section', 'mf-card mf-service-card');
 		add(openclashCard, [
 			cardHeader('link', 'OpenClash', '', openclashStatus),
+			openclashHint,
 			add(el('div', 'mf-service-grid'), [
 				openclashUp.item,
 				openclashDown.item,
@@ -3347,6 +3354,7 @@ function mount(root, api) {
 			mosdnsSingle: mosdnsSingle.val,
 			openclashCard: openclashCard,
 			openclashStatus: openclashStatus,
+			openclashHint: openclashHint,
 			openclashUp: openclashUp.val,
 			openclashDown: openclashDown.val,
 			openclashUpTotal: openclashUpTotal.val,

@@ -80,6 +80,17 @@ function read_openclash_controller(path) {
 	return { host: trim(parts[0] ?? ''), port: trim(parts[1] ?? '') };
 }
 
+function push_unique(arr, value) {
+	let v = trim('' + (value ?? ''));
+	if (!length(v))
+		return;
+	for (let x in arr) {
+		if (x === v)
+			return;
+	}
+	push(arr, v);
+}
+
 function openclash_api() {
 	let cfg = cursor();
 	let enabled = (cfg.get('openclash', 'config', 'enable') ?? '0') == '1';
@@ -88,37 +99,61 @@ function openclash_api() {
 	let port = trim('' + (cfg.get('openclash', 'config', 'cn_port') ?? '9090'));
 	if (!length(port))
 		port = '9090';
-	let secret = trim('' + (cfg.get('maofan', 'main', 'openclash_secret') ?? ''));
+	let secrets = [];
 	let config_path = trim('' + (cfg.get('openclash', 'config', 'config_path') ?? ''));
 	let controller = null;
+
+	push_unique(secrets, cfg.get('maofan', 'main', 'openclash_secret'));
+	let uci_keys = ['secret', 'api_secret', 'external_controller_secret'];
+	for (let k in uci_keys)
+		push_unique(secrets, cfg.get('openclash', 'config', k));
+
 	if (length(config_path)) {
-		if (!length(secret))
-			secret = read_openclash_secret(config_path);
+		push_unique(secrets, read_openclash_secret(config_path));
 		controller = read_openclash_controller(config_path);
-	}
-	if (!length(secret) || !controller) {
-		let dir = '/etc/openclash/config';
-		let list = null;
-		if (fs.lsdir)
-			list = fs.lsdir(dir) ?? [];
-		if (list) {
-			for (let f in list) {
-				if (!match(f, /\.ya?ml$/))
-					continue;
-				let path = dir + '/' + f;
-				if (!length(secret)) {
-					secret = read_openclash_secret(path);
-					if (length(secret) && !controller)
-						controller = read_openclash_controller(path);
-				}
+		let parts = split(config_path, '/');
+		let base = parts[length(parts) - 1];
+		if (length(base)) {
+			let gen = '/etc/openclash/' + base;
+			if (gen != config_path) {
+				push_unique(secrets, read_openclash_secret(gen));
+				if (!controller)
+					controller = read_openclash_controller(gen);
 			}
 		}
 	}
-	if (!length(secret)) {
-		let raw = fs.readfile('/etc/openclash/secret') ?? '';
-		if (length(trim(raw)))
-			secret = trim(raw);
+
+	let dir = '/etc/openclash/config';
+	let list = null;
+	if (fs.lsdir)
+		list = fs.lsdir(dir) ?? [];
+	if (list) {
+		for (let f in list) {
+			if (!match(f, /\.ya?ml$/))
+				continue;
+			let path = dir + '/' + f;
+			push_unique(secrets, read_openclash_secret(path));
+			if (!controller)
+				controller = read_openclash_controller(path);
+		}
 	}
+
+	let paths = [
+		'/etc/openclash/test.yaml',
+		'/etc/openclash/config.yaml',
+		'/etc/openclash/openclash.yaml',
+		'/etc/openclash/running.yaml',
+		'/etc/openclash/config/config.yaml',
+		'/etc/openclash/config/config.yml'
+	];
+	for (let i = 0; i < length(paths); i++) {
+		push_unique(secrets, read_openclash_secret(paths[i]));
+		if (!controller)
+			controller = read_openclash_controller(paths[i]);
+	}
+	push_unique(secrets, fs.readfile('/etc/openclash/secret'));
+	push(secrets, '');
+
 	let hosts = [];
 	let ports = [port];
 	if (controller) {
@@ -132,12 +167,15 @@ function openclash_api() {
 	let lan = trim('' + (cfg.get('network', 'lan', 'ipaddr') ?? ''));
 	if (length(lan))
 		push(hosts, lan);
-	for (let p in ports) {
-		for (let h in hosts) {
-			let base = 'http://' + h + ':' + p;
-			let raw = http_json_auth(base + '/version', 1, 4096, secret);
-			if (raw && raw.version)
-				return { base: base, secret: secret };
+
+	for (let s in secrets) {
+		for (let p in ports) {
+			for (let h in hosts) {
+				let base = 'http://' + h + ':' + p;
+				let raw = http_json_auth(base + '/version', 1, 4096, s);
+				if (raw && raw.version)
+					return { base: base, secret: s };
+			}
 		}
 	}
 	return null;
