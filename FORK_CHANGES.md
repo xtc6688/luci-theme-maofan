@@ -1,8 +1,8 @@
 # MaoFan 本地 Fork 改动说明
 
-上游基线：`huladabang/luci-theme-maofan` v1.3.4（原基线为 v1.3.2 `b462e42bf99ee4f79a8592eab0c0f06af734decb`，已合并 v1.3.3/v1.3.4 的 `collector.uc`、`snapshot.uc`、`wan.uc`、`wifi.uc`、`pon.uc`、`cascade.css`、`theme.js` 更新）。
+上游基线：`huladabang/luci-theme-maofan` v1.3.6（原基线为 v1.3.2 `b462e42bf99ee4f79a8592eab0c0f06af734decb`，已合并 v1.3.3 ~ v1.3.6 的 collector / snapshot / wan / wifi / pon / core / cascade / theme / footer 更新）。
 
-本工作副本版本号提升为 `1.3.7`，包含以下改动。
+本工作副本版本号提升为 `1.3.8`，包含以下改动。
 
 ## 1. 首次进入改为 Dashboard
 
